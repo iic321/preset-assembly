@@ -704,7 +704,7 @@
   },true);
   document.addEventListener('scroll',e=>{if(e.target.matches?.('.list-area'))clearTap();},true);
   for(const type of ['selectstart','contextmenu'])document.addEventListener(type,e=>{
-    if(phoneLayout.matches&&e.target.closest('.list-area :is(.entry,.list-section)')&&!e.target.closest('input,textarea'))e.preventDefault();
+    if(phoneLayout.matches&&e.target.closest?.('.list-area :is(.entry,.list-section)')&&!e.target.closest('input,textarea'))e.preventDefault();
   });
   function installDrag() {
     let emptyDrop=null;
@@ -1024,17 +1024,54 @@
   function download(value, filename) {
     const plain = filename.endsWith('.txt');
     const blob = new Blob([plain ? value : JSON.stringify(value, null, 2)], { type: plain ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8' });
+    saveDownload(blob,filename);
+  }
+  function saveDownload(blob,filename){
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = filename.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
     document.body.append(anchor); anchor.click(); anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function mobileExport(data,name){
+    const file=new File([JSON.stringify(data,null,2)],name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_'),{type:'application/json'});
+    const dialog=$('#phone-export'),pick=$('#export-location'),share=$('#export-share'),save=$('#export-download'),tip=$('#export-tip');
+    const files=[file];
+    pick.hidden=typeof window.showSaveFilePicker!=='function';
+    share.hidden=!(navigator.share&&navigator.canShare?.({files}));
+    $('#export-filename').textContent=file.name;
+    tip.textContent=pick.hidden?'浏览器未提供目录选择。下载后可在文件管理器的「下载」中移动文件。':'选择位置后，在系统窗口里确认保存。';
+    const busy=value=>{for(const b of [pick,share,save])b.disabled=value;};
+    busy(false);
+    pick.onclick=async()=>{
+      busy(true);
+      try{
+        const handle=await window.showSaveFilePicker({suggestedName:file.name,types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+        const writer=await handle.createWritable();
+        await writer.write(file);
+        await writer.close();
+        dialog.close();
+        toast('已保存 '+handle.name);
+      }catch(e){
+        tip.textContent=e.name==='AbortError'?'已取消保存。':'无法写入这个位置，请换个目录或使用浏览器下载。';
+      }finally{busy(false);}
+    };
+    share.onclick=async()=>{
+      busy(true);
+      try{await navigator.share({files});dialog.close();}
+      catch(e){tip.textContent=e.name==='AbortError'?'已取消分享。':'系统无法分享这个文件，请使用浏览器下载。';}
+      finally{busy(false);}
+    };
+    save.onclick=()=>{saveDownload(file,file.name);dialog.close();toast('已交给浏览器下载');};
+    dialog.showModal();
+  }
   function exportPreset(side) {
     if (!state[side]) return;
     try {
       const data = C.serialize(state[side]);
-      download(data, `${state[side].name}${side === 'left' ? '-已拼装' : '-已调整'}.json`);
+      const filename=`${state[side].name}${side === 'left' ? '-已拼装' : '-已调整'}.json`;
+      if(phoneLayout.matches||/Android/i.test(navigator.userAgent))return mobileExport(data,filename);
+      download(data,filename);
       toast(`已导出 ${data.prompts.length} 条，顺序与当前列表一致`);
     } catch (error) { toast(error.message, true); }
   }
