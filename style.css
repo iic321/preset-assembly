@@ -540,11 +540,10 @@ html.keyboard-nav :is(button,a,summary,[tabindex],[role=button],select):focus-vi
 .mouse-control{position:relative;overflow:visible}
 button.panel-icon.tray-mouse{padding:0;border:0}
 .mouse-badge{
-  position:absolute;right:-2px;bottom:0;width:17px;height:17px;display:grid;place-items:center;
-  color:color-mix(in srgb,var(--theme-accent) 88%,transparent);
-  background:color-mix(in srgb,var(--theme-accent) 10%,#fffaf9cc);
-  border:1px solid #ffffffdb;border-radius:50%;pointer-events:none;
-  transition:transform .42s var(--ease),background .2s
+  position:absolute;right:-5px;bottom:-2px;width:17px;height:17px;display:grid;place-items:center;
+  color:color-mix(in srgb,var(--theme-accent) 46%,#ffced3 54%);
+  pointer-events:none;
+  transition:transform .42s var(--ease)
 }
 .mouse-control .mouse-badge svg{width:13px;height:13px;display:block;color:inherit}
 .mouse-control[aria-pressed=true] .switch{transform:rotate(180deg)}
