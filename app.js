@@ -349,11 +349,60 @@
     return new Set([...state.tray, ...(state.left?.items || []), ...(state.right?.items || []), ...(state.regexTray || [])].map(item => item.key).concat(state.left?.regexKeys || [], state.right?.regexKeys || []));
   }
   let renderedMode = null;
+  const badgePaths={
+    switch:'M3 8h17l-5-5M21 16H4l5 5',
+    settings:'M10 3h4l.6 2.4 2 .9 2.2-1.2 2 3.5-1.9 1.7v3.4l1.9 1.7-2 3.5-2.2-1.2-2 .9L14 21h-4l-.6-2.4-2-.9-2.2 1.2-2-3.5 1.9-1.7v-3.4L3.2 8.6l2-3.5 2.2 1.2 2-.9ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    help:'M6.5 8a5.5 5 0 1 1 8.6 4.2Q12 14 12 15.5M12 20h.01'
+  };
+  for(const el of all('[data-mode-switch],#tray-mode,#appearance-open,#help-guide')){
+    const kind=el.id==='appearance-open'?'settings':el.id==='help-guide'?'help':'switch';
+    el.classList.add('mouse-control');
+    el.insertAdjacentHTML('beforeend','<span aria-hidden="true" class="mouse-badge '+kind+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+badgePaths[kind]+'"/></svg></span>');
+  }
+  const modeTip=document.createElement('div'),seenTips=new Set();
+  modeTip.className='mode-tip';
+  modeTip.setAttribute('role','status');
+  document.body.append(modeTip);
+  let tipTimer;
+  function hideTip(){clearTimeout(tipTimer);modeTip.classList.remove('visible');}
+  function showModeTip(button,back){
+    hideTip();
+    const key='preset-tip-'+(back?'back':'regex');
+    if(seenTips.has(key))return;
+    try{if(localStorage.getItem(key))return;}catch{}
+    const visible=el=>el&&el.offsetWidth&&el.getBoundingClientRect().bottom>0&&el.getBoundingClientRect().top<innerHeight;
+    if(!visible(button))button=all('[data-mode-switch],#tray-mode').find(visible);
+    if(!button)return;
+    const r=button.getBoundingClientRect();
+    modeTip.textContent=back?'点我返回预设':'点我切换正则';
+    const left=Math.max(8,Math.min(innerWidth-modeTip.offsetWidth-8,r.left+r.width/2-25));
+    const above=r.bottom+52>innerHeight||button.id==='tray-mode';
+    modeTip.classList.toggle('above',above);
+    modeTip.style.left=left+'px';
+    modeTip.style.top=(above?r.top-modeTip.offsetHeight-7:r.bottom+7)+'px';
+    modeTip.style.setProperty('--pointer',r.left+r.width/2-left+'px');
+    modeTip.classList.add('visible');
+    seenTips.add(key);
+    try{localStorage.setItem(key,'1');}catch{}
+    tipTimer=setTimeout(hideTip,4000);
+  }
+  document.addEventListener('pointerdown',hideTip,true);
+  window.addEventListener('resize',hideTip);
+  function toggleWorkspace(button){
+      workspaceMode = workspaceMode === 'regex' ? 'prompts' : 'regex';
+      render(); all('.list-area').forEach(list => { list.scrollTop = 0; hydrateList(list); });
+      hideTip();
+      if(workspaceMode==='regex')showModeTip(button,true);
+  }
   function renderModeChrome() {
     if (renderedMode === workspaceMode) return;
     renderedMode = workspaceMode;
     const regex = workspaceMode === 'regex';
     document.body.classList.toggle('regex-mode', regex);
+    const trayButton=$('[data-mode-switch="tray"]');
+    trayButton.title=regex?'返回临时条目':'查看临时正则';
+    trayButton.setAttribute('aria-label',trayButton.title);
+    trayButton.setAttribute('aria-pressed',String(regex));
     for (const side of ['left', 'right']) {
       const panel = $(`.panel[data-side="${side}"]`), button = panel.querySelector('[data-mode-switch]');
       const label = regex ? '返回预设条目' : '查看预设正则';
@@ -1091,6 +1140,7 @@
         return;
       }
       transact(`已导入${side === 'left' ? '目标' : '取材'}预设`, () => { state[side] = doc; queries[side] = ''; $(`[data-search="${side}"]`).value = ''; });
+      showModeTip($('[data-mode-switch="'+side+'"]'),false);
       toast(`已导入「${doc.name}」 · ${doc.items.length} 条`);
     } catch (error) { toast(error.message, true); }
   }
@@ -1382,10 +1432,8 @@
     if (importButton) { importSide = importButton.dataset.import; $(workspaceMode === 'regex' ? '#regex-file' : '#preset-file').click(); return; }
     const addButton = event.target.closest('[data-add]');
     if (addButton) { if (state[addButton.dataset.add]) (workspaceMode === 'regex' ? openRegexEditor : openEditor)(addButton.dataset.add); return; }
-    if (event.target.closest('[data-mode-switch]')) {
-      workspaceMode = workspaceMode === 'regex' ? 'prompts' : 'regex';
-      render(); all('.list-area').forEach(list => { list.scrollTop = 0; hydrateList(list); }); return;
-    }
+    const switchButton=event.target.closest('[data-mode-switch]');
+    if(switchButton)return toggleWorkspace(switchButton);
     const newButton = event.target.closest('[data-new]');
     if (newButton) {
       if (state.left && !await ask('新建预设', '当前左侧将换成新预设，保留酒馆的基本占位条目。可以撤销恢复。', '新建')) return;
@@ -1527,7 +1575,7 @@
   const grip=$('#tray-grip');
   grip.onclick=e=>{
     if(!draggedHandle||!e.detail){
-      if(e.target.closest('#tray-mode'))$('#phone-mode').click();
+      if(e.target.closest('#tray-mode'))toggleWorkspace($('#tray-mode'));
       else setTrayLevel(drawer.dataset.level==='0'?1:0);
     }
     draggedHandle=false;
