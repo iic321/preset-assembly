@@ -526,3 +526,7 @@ html:not(.keyboard-nav) :focus:not(:is(textarea,input:not([type=checkbox],[type=
 html:not(.keyboard-nav) :is(#rf-list,#rf-preview,.rf-bar) :is(label,summary):has(:focus-visible){outline:none!important}
 html:not(.keyboard-nav) :is(select,input[type=checkbox],input[type=radio]):focus{box-shadow:none}
 html.keyboard-nav :is(button,a,summary,[tabindex],[role=button],select):focus-visible{outline:2px solid #db939b;outline-offset:2px}
+
+.toolbar .mouse-credit{display:none}
+.workspace-footer>span:first-child{line-height:1.6}
+@media(max-width:820px){.toolbar .mouse-credit{display:block;width:100%;text-align:center;color:#795f63;font-size:11px}}

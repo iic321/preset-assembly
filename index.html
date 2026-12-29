@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ede8ea">
+  <meta name="apple-mobile-web-app-title" content="预设拼装台">
+  <link rel="apple-touch-icon" sizes="180x180" href="puzzle-touch.png">
+  <link rel="icon" type="image/png" href="puzzle-touch.png">
   <title>妈咪我不想缝预设了!!</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/Sortable.min.js"></script>
@@ -40,6 +43,7 @@
     <section class="toolbar" aria-label="编辑工具">
       <div class="history-tools"><button class="icon-button" id="undo" title="撤销 Ctrl+Z" aria-label="撤销" data-icon="undo-2" disabled></button><button class="icon-button" id="redo" title="重做 Ctrl+Shift+Z" aria-label="重做" data-icon="redo-2" disabled></button><span class="toolbar-divider"></span><button class="button quiet" id="save-project"><span data-icon="folder-open"></span>保存工程</button><button class="button quiet" id="open-project"><span data-icon="upload"></span>打开工程</button></div>
       <div class="view-tools"><button class="button quiet" id="ai-settings"><span data-icon="sliders-horizontal"></span>AI 连接</button><button class="button recipe-trigger" id="open-recipe"><span data-icon="git-compare-arrows"></span>缝合记录<span id="recipe-count" class="count">0</span></button><select id="density" aria-label="条目显示方式"><option value="expanded">展开显示</option><option value="compact" selected>紧凑显示</option><option value="mini">缩略显示</option></select><button class="button quiet" id="demo"><span data-icon="wand-sparkles"></span>试用示例</button><div class="save-cluster"><span id="save-status" role="status">草稿自动保存在此浏览器</span><button class="button" id="export-left" title="保存目标预设为 JSON"><span class="save-paper"><span data-icon="download"></span>保存目标预设</span></button></div></div><span class="mobile-hint">左右滑动切换三栏</span>
+    <small class="mouse-credit">小老鼠版权归小红书 @朋克小鼠 所有</small>
     </section>
     <nav class="phone-tabs" aria-label="切换预设">
       <button data-pane="left" aria-pressed="true">目标预设</button>
@@ -94,7 +98,7 @@
       <button id="phone-more" aria-expanded="false"><span data-icon="sliders-horizontal"></span>更多</button>
       <button id="phone-save"><span data-icon="download"></span>保存目标预设</button>
     </nav>
-    <footer class="workspace-footer"><span><span data-icon="shield-check"></span>文件在本机读取和保存</span><span class="footer-status"><span id="activity">每次移动都可以撤销</span></span><button id="help-guide" class="footer-links" type="button" aria-label="打开教程" aria-haspopup="dialog" aria-controls="guide-dialog" title="教程"></button></footer>
+    <footer class="workspace-footer"><span><span data-icon="shield-check"></span><span>文件在本机读取和保存<br>小老鼠版权归小红书 @朋克小鼠 所有</span></span><span class="footer-status"><span id="activity">每次移动都可以撤销</span></span><button id="help-guide" class="footer-links" type="button" aria-label="打开教程" aria-haspopup="dialog" aria-controls="guide-dialog" title="教程"></button></footer>
   </main>
   <dialog id="guide-dialog" aria-label="懒人使用说明">
     <header class="dialog-header"><h2>教程</h2><button class="icon-button" data-close="guide-dialog" data-icon="x" aria-label="关闭教程"></button></header>
