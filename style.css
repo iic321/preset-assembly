@@ -521,6 +521,8 @@ body>.sortable-fallback .entry-actions,body>.sortable-fallback .entry-check{disp
 .format-notice.visible{opacity:1;transform:none}
 @media(max-width:820px){.format-notice{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;right:8px}}
 
-:is(.list-area .entry,.entry button,dialog .dialog-header .icon-button,dialog [data-close]){-webkit-tap-highlight-color:transparent}
-html:not(.keyboard-nav) :is(.list-area .entry,.entry button,dialog .dialog-header .icon-button,dialog [data-close]):focus{outline:none}
-html.keyboard-nav :is(.list-area .entry,.entry button,dialog .dialog-header .icon-button,dialog [data-close]):focus-visible{outline:2px solid #db939b;outline-offset:2px}
+:is(button,a,summary,label,[tabindex],[role=button],select,input[type=checkbox],input[type=radio]){-webkit-tap-highlight-color:transparent}
+html:not(.keyboard-nav) :focus:not(:is(textarea,input:not([type=checkbox],[type=radio],[type=button],[type=submit]),[contenteditable=true])),
+html:not(.keyboard-nav) :is(#rf-list,#rf-preview,.rf-bar) :is(label,summary):has(:focus-visible){outline:none!important}
+html:not(.keyboard-nav) :is(select,input[type=checkbox],input[type=radio]):focus{box-shadow:none}
+html.keyboard-nav :is(button,a,summary,[tabindex],[role=button],select):focus-visible{outline:2px solid #db939b;outline-offset:2px}
