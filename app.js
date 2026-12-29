@@ -12,6 +12,10 @@
   const STORAGE = 'preset-assembly-draft-v1';
   let state = { left: null, right: null, tray: [], selected: null, checked: [] };
   let undoStack = [], redoStack = [], sortables = [];
+  document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('keyboard-nav'),true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.classList.add('keyboard-nav');
+  },true);
   const phoneLayout=matchMedia('(max-width:820px)');
   const layoutKey=()=>phoneLayout.matches?'phone':'desktop';
   const densities={phone:'mini',desktop:'compact'};
