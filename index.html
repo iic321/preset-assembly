@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ede8ea">
+  <title>妈咪我不想缝预设了!!</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/Sortable.min.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="structure.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="regex.js"></script>
+  <script defer src="navigation.js"></script>
+  <script defer src="format.js"></script>
+  <script defer src="recipe.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="semantic.js"></script>
+  <script defer src="ai-stitch.js"></script>
+  <script defer src="vendor/jsonrepair.js"></script>
+  <script defer src="reforge-codec.js"></script>
+  <script defer src="reforge-rules.js"></script>
+  <script defer src="reforge.js"></script>
+  <script defer src="reforge-ui.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body class="header-collapsed">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="workspace">
+    <header class="topbar">
+      <div class="brand"><button type="button" class="brand-mark" id="appearance-open" aria-label="打开界面设置" title="界面设置"></button><span>妈咪我不想缝预设了!!<small>SILLYTAVERN PRESET EDITOR</small></span></div>
+      <nav class="flow" aria-label="拼装步骤"><span class="flow-step"><b>01</b> 导入预设</span><i>·</i><span class="flow-step"><b>02</b> 挑选条目</span><i>·</i><span class="flow-step"><b>03</b> 拖入保存</span></nav>
+      <button class="icon-button" id="help" title="展开上方区域" aria-label="展开上方区域" aria-expanded="false" aria-controls="intro-area" data-icon="chevron-down"></button>
+    </header>
+    <div class="intro-region" id="intro-area" inert><div class="intro-clip"><section class="intro">
+      <div><div class="eyebrow"><span class="status-dot"></span> 本地编辑 · 酒馆 JSON</div><h1>预设条目拆解与合并</h1><p>从右侧取材预设提取条目至临时箱，确认后并入左侧目标预设并导出。</p></div>
+      
+    </section></div></div>
+    <section class="toolbar" aria-label="编辑工具">
+      <div class="history-tools"><button class="icon-button" id="undo" title="撤销 Ctrl+Z" aria-label="撤销" data-icon="undo-2" disabled></button><button class="icon-button" id="redo" title="重做 Ctrl+Shift+Z" aria-label="重做" data-icon="redo-2" disabled></button><span class="toolbar-divider"></span><button class="button quiet" id="save-project"><span data-icon="folder-open"></span>保存工程</button><button class="button quiet" id="open-project"><span data-icon="upload"></span>打开工程</button></div>
+      <div class="view-tools"><button class="button quiet" id="ai-settings"><span data-icon="sliders-horizontal"></span>AI 连接</button><button class="button recipe-trigger" id="open-recipe"><span data-icon="git-compare-arrows"></span>缝合记录<span id="recipe-count" class="count">0</span></button><select id="density" aria-label="条目显示方式"><option value="expanded">展开显示</option><option value="compact" selected>紧凑显示</option><option value="mini">缩略显示</option></select><button class="button quiet" id="demo"><span data-icon="wand-sparkles"></span>试用示例</button><div class="save-cluster"><span id="save-status" role="status">草稿自动保存在此浏览器</span><button class="button" id="export-left" title="保存目标预设为 JSON"><span class="save-paper"><span data-icon="download"></span>保存目标预设</span></button></div></div><span class="mobile-hint">左右滑动切换三栏</span>
+    </section>
+    <nav class="phone-tabs" aria-label="切换预设">
+      <button data-pane="left" aria-pressed="true">目标预设</button>
+      <button data-pane="right" aria-pressed="false">取材预设</button>
+    </nav>
+    <section class="columns" data-pane="left" aria-label="预设拼装区域">
+      <section class="panel target-panel" data-side="left">
+        <header class="panel-header"><div class="panel-heading"><button type="button" class="panel-icon mode-switch" data-mode-switch="left" title="切换到正则" aria-label="切换到正则" aria-pressed="false"></button><div><span class="section-kicker">TARGET</span><h2>目标预设 <span class="count" id="left-count">0</span></h2></div></div><button class="button small" data-import="left"><span data-icon="upload"></span>导入 JSON</button></header>
+        <div class="document-line"><span class="filename" id="left-name">尚未导入</span><div class="document-actions"><button class="icon-button mini" data-new="left" title="新建空预设" aria-label="新建空预设" data-icon="plus"></button><button class="icon-button mini" data-add="left" title="新建条目" aria-label="在左侧新建条目" data-icon="copy"></button></div></div>
+        <div class="panel-filters"><label class="search"><span data-icon="search"></span><input type="search" data-search="left" placeholder="查找名称或正文" aria-label="查找左侧条目"></label><select data-profile="left" aria-label="左侧排序方案"></select></div>
+        <div class="regex-fold-tools" hidden><button type="button" class="view-reset">展开全部</button><span>按名称分组</span></div>
+        <div class="entry-browser" data-browser="left">
+          <div class="directory-bar"><button class="directory-toggle" aria-expanded="false" aria-controls="left-directory"><span data-icon="layers"></span><span class="directory-label">全部分组</span><small class="directory-count">0 组</small><span class="directory-chevron" data-icon="chevron-down"></span></button><button class="view-reset" data-clear-view="left">清除筛选</button></div>
+          <div class="group-directory" id="left-directory" inert><div class="group-scroll"><div class="group-grid" role="group" aria-label="左侧分组目录"></div></div></div>
+          <div class="view-filters"><select data-category="left" aria-label="左侧条目类型"><option value="">全部类型</option></select><select data-status="left" aria-label="左侧启用状态"><option value="">全部状态</option><option value="enabled">已启用</option><option value="disabled">已关闭</option><option value="unlisted">未编排</option></select></div>
+        </div>
+        <div class="list-area" id="left-list" data-list="left"></div>
+        <footer class="panel-footer"><span id="left-summary">导入后按原顺序显示</span><span class="footer-tag">拖拽排序</span></footer>
+      </section>
+      <section class="panel tray-panel" data-side="tray" data-level="0">
+        <div id="tray-grip">
+          <button class="tray-mouse" id="tray-mode" aria-label="查看临时正则"></button>
+          <button id="tray-handle" aria-expanded="false" aria-controls="tray-list"><span>临时箱 <b id="phone-count">0</b><small id="tray-hint"></small></span><span data-icon="chevron-down"></span></button>
+        </div>
+        <header class="panel-header"><div class="panel-heading"><span class="panel-icon tray-mouse" aria-hidden="true"></span><div><span class="section-kicker">TEMPORARY</span><h2>临时箱 <span class="count" id="tray-count">0</span></h2></div></div><span class="tray-dot"></span></header>
+        <div class="tray-explanation"><span data-icon="arrow-left"></span><p>点击条目可高亮定位左侧同名项<small>勾选需要合并的条目后点击下方 ← 放入选中</small></p></div>
+        <div class="tray-tools"><button class="button small" id="insert-selected"><span data-icon="arrow-left"></span>放入选中</button><button class="button small quiet" id="return-selected"><span data-icon="rotate-ccw"></span>放回原处</button></div>
+        <div class="format-entrypoint"><label><input type="checkbox" id="auto-format" checked>搬入时按目标格式适配</label><button class="button small quiet" id="format-open"><span data-icon="sliders-horizontal"></span>识别与预览</button></div>
+        <div class="semantic-entrypoint"><button class="button small quiet" id="semantic-open"><span data-icon="search"></span>正文语义分析</button><button class="button small primary" id="ai-stitch-open"><span data-icon="wand-sparkles"></span>AI 拼装</button><button class="button small primary" id="rf-open"><span data-icon="replace"></span>防路由重塑</button></div>
+        <div class="list-area" id="tray-list" data-list="tray"></div>
+        <div id="match-summary" class="match-summary">标签优先，结合预设分组和正文语义判断位置。</div>
+        <footer class="panel-footer"><span>条目与原设置一起移动</span><span data-icon="check-check"></span></footer>
+      </section>
+      <section class="panel source-panel" data-side="right">
+        <header class="panel-header"><div class="panel-heading"><button type="button" class="panel-icon mode-switch" data-mode-switch="right" title="切换到正则" aria-label="切换到正则" aria-pressed="false"></button><div><span class="section-kicker">SOURCE</span><h2>取材预设 <span class="count" id="right-count">0</span></h2></div></div><button class="button small" data-import="right"><span data-icon="upload"></span>导入 JSON</button></header>
+        <div class="document-line"><span class="filename" id="right-name">尚未导入</span><div class="document-actions"><button class="icon-button mini" id="export-right" title="保存取材预设" aria-label="保存取材预设" data-icon="download"></button><button class="icon-button mini" data-add="right" title="新建条目" aria-label="在右侧新建条目" data-icon="plus"></button></div></div>
+        <div class="panel-filters"><label class="search"><span data-icon="search"></span><input type="search" data-search="right" placeholder="查找名称或正文" aria-label="查找右侧条目"></label><select data-profile="right" aria-label="右侧排序方案"></select></div>
+        <div class="regex-fold-tools" hidden><button type="button" class="view-reset">展开全部</button><span>按名称分组</span></div>
+        <div class="entry-browser" data-browser="right">
+          <div class="directory-bar"><button class="directory-toggle" aria-expanded="false" aria-controls="right-directory"><span data-icon="layers"></span><span class="directory-label">全部分组</span><small class="directory-count">0 组</small><span class="directory-chevron" data-icon="chevron-down"></span></button><button class="view-reset" data-clear-view="right">清除筛选</button></div>
+          <div class="group-directory" id="right-directory" inert><div class="group-scroll"><div class="group-grid" role="group" aria-label="右侧分组目录"></div></div></div>
+          <div class="view-filters"><select data-category="right" aria-label="右侧条目类型"><option value="">全部类型</option></select><select data-status="right" aria-label="右侧启用状态"><option value="">全部状态</option><option value="enabled">已启用</option><option value="disabled">已关闭</option><option value="unlisted">未编排</option></select></div>
+        </div>
+        <div class="list-area" id="right-list" data-list="right"></div>
+        <footer class="panel-footer"><span id="right-summary">点击条目左箭头取材</span><span class="footer-tag">拖拽排序</span></footer>
+      </section>
+    </section>
+    <nav class="phone-actions" aria-label="编辑工具">
+      <button id="phone-mode"><span data-icon="file-search"></span><span>正则</span></button>
+      <button id="phone-rf"><span data-icon="replace"></span>重塑</button>
+      <button id="phone-undo"><span data-icon="undo-2"></span>撤销</button>
+      <button id="phone-more" aria-expanded="false"><span data-icon="sliders-horizontal"></span>更多</button>
+      <button id="phone-save"><span data-icon="download"></span>保存目标预设</button>
+    </nav>
+    <footer class="workspace-footer"><span><span data-icon="shield-check"></span>文件在本机读取和保存</span><span class="footer-status"><span id="activity">每次移动都可以撤销</span></span><button id="help-guide" class="footer-links" type="button" aria-label="打开教程" aria-haspopup="dialog" aria-controls="guide-dialog" title="教程"></button></footer>
+  </main>
+  <dialog id="guide-dialog" aria-label="懒人使用说明">
+    <header class="dialog-header"><h2>教程</h2><button class="icon-button" data-close="guide-dialog" data-icon="x" aria-label="关闭教程"></button></header>
+    <iframe title="懒人使用说明" data-src="guide.html" data-mobile-src="mobile-guide.html"></iframe>
+  </dialog>
+  <input type="file" id="preset-file" accept=".json,application/json" hidden><input type="file" id="project-file" accept=".json,application/json" hidden>
+  <input type="file" id="recipe-file" accept=".json,application/json" hidden>
+  <input type="file" id="regex-file" accept=".json,application/json" hidden>
+  <dialog id="regex-editor" class="editor-dialog"><form id="regex-form"><header class="dialog-header"><h2>编辑正则</h2><button type="button" class="icon-button" data-close="regex-editor" aria-label="关闭正则编辑" data-icon="x"></button></header><label class="field">名称<input name="scriptName" required autocomplete="off"></label><label class="field">查找表达式<textarea name="findRegex" rows="3" spellcheck="false"></textarea></label><label class="field">替换内容<textarea name="replaceString" rows="5" spellcheck="false"></textarea></label><label class="regex-enabled"><input name="enabled" type="checkbox">启用这条正则</label><details class="advanced"><summary>完整正则 JSON</summary><textarea id="regex-raw" rows="8" aria-label="完整正则 JSON" spellcheck="false"></textarea><button type="button" class="button small" id="regex-apply-raw">应用 JSON</button></details><footer class="dialog-footer"><span>查找、替换及其他配置一起保存</span><div><button type="button" class="button" data-close="regex-editor">取消</button><button type="submit" class="button primary">保存正则</button></div></footer></form></dialog>
+  <dialog id="group-dialog" class="appearance-dialog">
+    <form id="group-form">
+      <header class="dialog-header"><div><span class="section-kicker" id="group-side"></span><h2>新建分类</h2></div><button type="button" class="icon-button" data-close="group-dialog" aria-label="关闭" data-icon="x"></button></header>
+      <label class="field">分类名称<input id="group-name" required maxlength="60" placeholder="例如：总结/规范" autocomplete="off"></label>
+      <label id="group-options"><input type="checkbox" id="group-include">同时放入临时箱勾选的 <span id="group-size"></span> 条</label>
+      <footer class="dialog-footer"><span id="group-error" role="status"></span><div><button type="button" class="button" data-close="group-dialog">取消</button><button type="submit" class="button primary">创建分类</button></div></footer>
+    </form>
+  </dialog>
+  <dialog id="appearance-dialog" class="appearance-dialog">
+    <form id="appearance-form"><header class="dialog-header"><div><span class="section-kicker">显示与折叠</span><h2>界面设置</h2></div><button type="button" class="icon-button" data-close="appearance-dialog" aria-label="关闭界面设置" data-icon="x"></button></header>
+      <label class="field">大标题<input id="appearance-title" maxlength="80" required autocomplete="off"></label>
+      <div class="title-defaults"><button type="button" class="button small" data-title-default="预设条目拆解与合并" title="预设条目拆解与合并">默认1</button><button type="button" class="button small" data-title-default="妈咪我不想缝预设了!!" title="妈咪我不想缝预设了!!">默认2</button></div>
+      <label class="field">条目列表<select id="appearance-list"><option value="groups">分组折叠</option><option value="directory">目录筛选</option><option value="flat">全部平铺</option></select></label>
+      <label class="field" id="appearance-expand-field">展开规则<select id="appearance-expand"><option value="multiple">各组独立展开</option><option value="single">每次只展开一组</option></select></label>
+      <footer class="dialog-footer"><span>保存在当前浏览器</span><div><button type="button" class="button" data-close="appearance-dialog">取消</button><button type="submit" class="button primary">保存设置</button></div></footer>
+    </form>
+  </dialog>
+  <dialog id="format-dialog" class="recipe-dialog format-dialog"><header class="dialog-header"><div><span class="section-kicker">本地识别 · 无需 AI</span><h2>预设格式适配</h2></div><button class="icon-button" data-close="format-dialog" aria-label="关闭格式适配" data-icon="x"></button></header><div id="format-profiles" class="format-profiles"></div><p id="format-status" class="replay-summary" role="status"></p><div id="format-rows" class="recipe-list"></div><footer class="dialog-footer"><span>显示转换前后正文。原文随工程保存，整次适配可以撤销。</span><div><button class="button" id="format-restore">还原取材正文</button><button class="button primary" id="format-apply" disabled>适配并放入</button></div></footer></dialog>
+  <dialog id="semantic-dialog" class="recipe-dialog semantic-dialog">
+    <header class="dialog-header"><div><span class="section-kicker">连接设置与正文分类</span><h2>AI 连接</h2></div><button class="icon-button" data-close="semantic-dialog" aria-label="关闭语义分析" data-icon="x"></button></header>
+    <div class="connection-picker"><label class="field">已保存连接<select id="connection-select" aria-label="选择已保存的 AI 连接"><option value="">当前填写的连接</option></select></label><button class="button small" id="connection-new">新建连接</button></div>
+    <form id="semantic-form"><div class="semantic-fields"><label class="field wide">连接名称<input id="connection-name" placeholder="例如：常用接口"></label><label class="field wide">接口地址<input id="semantic-endpoint" type="url" placeholder="https://api.example.com/v1" required></label><label class="field wide">API 密钥<input id="semantic-key" type="password" autocomplete="off" placeholder="填写接口密钥"></label><label class="field">模型名称<input id="semantic-model" placeholder="选择或填写模型名称" required></label><div class="field">模型列表<div class="model-pull"><select id="model-select" aria-label="选择拉取的模型"><option value="">先拉取模型</option></select><button type="button" class="button small" id="models-pull">拉取模型</button></div></div></div>
+    <div class="connection-save"><button type="button" class="button" id="connection-save">保存连接</button><span id="connection-status" role="status">地址、密钥和模型保存在此浏览器。工程文件不包含连接配置。</span></div>
+    <p class="semantic-notice">正文分类只发送勾选的临时条目和左侧分组示例。AI 缝合只发送临时箱和左侧目标，右侧取材预设不发送。</p><p id="semantic-status" class="replay-summary" role="status"></p><div id="semantic-results" class="recipe-list"></div><footer class="dialog-footer"><span>拼装只处理勾选项，可整批撤销。</span><div><button class="button" type="submit" id="semantic-run">分析勾选正文</button><button class="button" type="button" id="semantic-apply" disabled>仅保存分类</button><button class="button primary" type="button" id="semantic-stitch" disabled>AI 拼装</button></div></footer></form>
+  </dialog>
+  <dialog id="ai-stitch-dialog" class="recipe-dialog ai-stitch-dialog"><header class="dialog-header"><div><span class="section-kicker">目标预设与临时箱</span><h2>AI 拼装</h2></div><button class="icon-button" data-close="ai-stitch-dialog" aria-label="关闭 AI 缝合" data-icon="x"></button></header><div class="connection-picker"><label class="field">使用连接<select id="stitch-connection" aria-label="AI 缝合使用的连接"></select></label><label class="field stitch-mode">缝合方式<select id="stitch-mode" aria-label="AI 缝合方式"><option value="insert">新增并适配</option><option value="merge">合并并调整</option></select></label><button class="button small" id="stitch-settings">连接设置</button></div><p class="semantic-notice">新增保留原文并适配格式；合并可以修改、替换和移动原条目。</p><label class="field">这次怎么缝<textarea id="stitch-instruction" rows="3" placeholder="例如：把临时箱文风放入目标的文风区域，保留原文。"></textarea></label><p id="stitch-scope" class="semantic-notice"></p><p id="stitch-status" class="replay-summary" role="status">生成结果后，检查改动再应用。</p><div id="stitch-results" class="recipe-list"></div><footer class="dialog-footer"><span>替换和移出的旧条目保留在临时箱。整次缝合可以撤销。</span><div><button class="button" id="stitch-run">生成缝合方案</button><button class="button primary" id="stitch-apply" disabled>应用缝合</button></div></footer></dialog>
+  <dialog id="recipe-dialog" class="recipe-dialog"><header class="dialog-header"><div><span class="section-kicker">缝合设置</span><h2>记录这次怎么缝的</h2></div><button class="icon-button" data-close="recipe-dialog" aria-label="关闭缝合记录" data-icon="x"></button></header><div class="recipe-actions"><button class="button" id="save-recipe"><span data-icon="download"></span>保存缝合记录</button><button class="button" id="load-recipe"><span data-icon="upload"></span>导入记录</button><button class="button primary" id="apply-recipe"><span data-icon="wand-sparkles"></span>套用已存记录</button></div><label class="auto-replay"><input type="checkbox" id="auto-replay" checked><span><b>导入新版目标时自动缝合</b><small>先导入右侧新版取材，再导入左侧新版目标。</small></span></label><p id="saved-recipe-name" class="recipe-caption"></p><div class="recipe-overview" id="recipe-overview"></div><div class="recipe-list" id="recipe-list"></div><footer class="dialog-footer"><span>保存条目、修改字段、开关和插入位置。</span><button class="button" data-close="recipe-dialog">返回编辑</button></footer></dialog>
+  <dialog id="replay-dialog" class="recipe-dialog replay-dialog"><header class="dialog-header"><div><span class="section-kicker">新版匹配结果</span><h2>套用缝合记录</h2></div><button class="icon-button" data-close="replay-dialog" aria-label="关闭匹配结果" data-icon="x"></button></header><p id="replay-summary" class="replay-summary" role="status"></p><div class="recipe-list" id="replay-list"></div><footer class="dialog-footer"><span>查看结果后应用，整次缝合可以撤销。</span><div><button class="button" data-close="replay-dialog">取消</button><button class="button primary" id="commit-replay">应用缝合</button></div></footer></dialog>
+  <dialog id="editor" class="editor-dialog"><form id="editor-form"><header class="dialog-header"><div><span class="section-kicker">EDIT ENTRY</span><h2>编辑条目</h2></div><button type="button" class="icon-button" data-close="editor" aria-label="关闭编辑器" data-icon="x"></button></header><div class="editor-grid"><label class="field wide">条目名称<input name="name" required maxlength="300"></label><label class="field">消息角色<select name="role"><option value="system">系统 system</option><option value="user">用户 user</option><option value="assistant">助手 assistant</option></select></label><label class="field">条目类型<select name="category"><option value="">自动识别</option><option>文风</option><option>思维链</option><option>格式</option><option>角色</option><option>剧情</option><option>约束</option><option>系统</option><option>其他</option></select></label><label class="field">注入位置<select name="position"><option value="0">按列表顺序</option><option value="1">聊天内指定深度</option></select></label><div class="paired-fields"><label class="field">深度<input name="depth" type="number" min="0" max="100000" value="4"></label><label class="field">注入顺序<input name="order" type="number" min="0" max="100000" value="100"></label></div></div><label class="field content-field">正文 <span id="editor-chars"></span><textarea name="content" spellcheck="false" rows="12"></textarea></label><details class="advanced"><summary>完整条目 JSON</summary><p>修改额外字段后，点击“应用 JSON”。</p><textarea id="raw-entry" spellcheck="false" rows="7" aria-label="完整条目 JSON"></textarea><button type="button" class="button small" id="apply-raw">应用 JSON</button></details><footer class="dialog-footer"><button type="button" class="button quiet danger" id="delete-entry"><span data-icon="trash-2"></span>移入临时箱</button><div><button type="button" class="button" data-close="editor">取消</button><button type="submit" class="button primary">保存条目</button></div></footer></form></dialog>
+  <dialog id="compare" class="compare-dialog"><header class="dialog-header"><div><span class="section-kicker">COMPARE ENTRIES</span><h2>内容对照</h2></div><button class="icon-button" data-close="compare" aria-label="关闭内容对照" data-icon="x"></button></header><div class="compare-grid"><section><span class="section-kicker">左侧目标条目</span><select id="compare-target" aria-label="选择对照的目标条目"></select><div class="compare-meta" id="compare-left-meta"></div><pre id="compare-left"></pre></section><section><span class="section-kicker">临时箱条目</span><h3 id="compare-source-name"></h3><div class="compare-meta" id="compare-right-meta"></div><pre id="compare-right"></pre></section></div><p id="compare-note" class="compare-note"></p><footer class="dialog-footer"><span>替换后，原目标条目会保留在临时箱。</span><div><button class="button" id="insert-after">插在目标之后</button><button class="button primary" id="replace-entry">替换目标条目</button></div></footer></dialog>
+  <dialog id="confirm" class="confirm-dialog"><header class="dialog-header"><h2 id="confirm-title"></h2></header><p id="confirm-text"></p><footer class="dialog-footer"><button class="button" id="confirm-no">取消</button><button class="button primary" id="confirm-yes">继续</button></footer></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="rf-dialog" class="recipe-dialog rf">
+    <header class="dialog-header"><div><span class="section-kicker" id="rf-doc"></span><h2>防路由重塑</h2></div>
+      <div class="rf-bar"><button class="button small" id="rf-history"><span data-icon="rotate-ccw"></span>请求日志</button><button class="icon-button" data-close="rf-dialog" aria-label="关闭重塑" data-icon="x"></button></div></header>
+    <div class="rf-grid">
+      <aside>
+        <label class="field"><select id="rf-scope" aria-label="重塑范围"><option value="left">目标预设</option><option value="tray">临时箱</option></select></label>
+        <label class="field"><input type="search" id="rf-search" placeholder="查找名称或正文"></label>
+        <div class="rf-bar"><label><input type="checkbox" id="rf-all">全选当前列表</label><span id="rf-count"></span></div>
+        <div id="rf-list"></div>
+      </aside>
+      <main>
+        <div class="connection-picker"><label class="field">使用连接<select id="rf-connection"></select></label><button class="button small" id="rf-settings"><span data-icon="sliders-horizontal"></span>连接设置</button></div>
+        <details class="recipe-row" id="rf-role-box"><summary>预设人设 <span class="type-tag" id="rf-role-count"></span></summary>
+          <div class="rf-bar"><button class="button small primary" id="rf-identify"><span data-icon="wand-sparkles"></span>AI 识别</button><button class="button small" id="rf-scan">本地识别</button><button class="button small" id="rf-add">＋ 添加人设</button><button class="button small" id="rf-save-roles">保存映射</button></div>
+          <p id="rf-identify-scope"></p><div id="rf-roles"></div>
+        </details>
+        <details class="recipe-row" id="rf-prompt-box" open><summary>重塑提示词 <span class="type-tag" id="rf-length"></span></summary>
+          <div class="rf-bar"><label class="field"><select id="rf-library" aria-label="已保存的提示词"></select></label>
+            <button class="button small" id="rf-import"><span data-icon="upload"></span>导入文件</button><input hidden id="rf-file" type="file" accept=".txt,.json,.md,.markdown,text/plain,application/json"></div>
+          <label class="field"><input id="rf-title" placeholder="提示词名称"><textarea id="rf-text" rows="6" spellcheck="false" placeholder="这里导入重塑要求。输入提示词，或拖入 TXT、JSON、Markdown 文件"></textarea></label>
+          <div class="rf-bar"><button class="button small primary" id="rf-save">保存</button><button class="button small" id="rf-new">新建</button><button class="button small" id="rf-clear">清空</button><button class="button small" id="rf-delete">删除</button><button class="button small" id="rf-txt">导出 TXT</button><button class="button small" id="rf-json">导出 JSON</button></div>
+        </details>
+        <div id="rf-preview"></div>
+      </main>
+    </div>
+    <div class="rf-mice" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <footer class="dialog-footer"><span id="rf-status" role="status"></span><div>
+      <button class="button small" id="rf-discard" hidden>取消修改</button>
+      <button class="button small" id="rf-stop" hidden>停止</button>
+      <button class="button small" id="rf-names">改名字和标题</button><button class="button small" id="rf-body">改内容</button>
+      <button class="button small primary" id="rf-apply" disabled>应用所选</button></div></footer>
+  </dialog>
+  <dialog id="rf-log" class="recipe-dialog rf">
+    <header class="dialog-header"><h2>请求日志</h2><button class="icon-button" data-close="rf-log" aria-label="关闭日志" data-icon="x"></button></header>
+    <label class="field"><select id="rf-records" aria-label="历史请求"></select></label>
+    <div id="rf-detail" hidden>
+      <details class="recipe-row"><summary>查看请求内容</summary><pre id="rf-request"></pre></details>
+      <label class="field">模型回复<textarea rows="12" id="rf-response" spellcheck="false"></textarea></label>
+      <p id="rf-note" role="status"></p>
+      <div class="rf-bar"><button class="button small primary" id="rf-reparse">本地解析并预览</button><button class="button small" id="rf-raw">恢复原始回复</button><button class="button small" id="rf-export">导出日志</button></div>
+    </div>
+  </dialog>
+</body>
+</html>

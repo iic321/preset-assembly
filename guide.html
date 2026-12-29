@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>懒人使用说明 · 妈咪我不想缝预设了!!</title>
+  <style>
+    :root {
+      --ink: #403d3d;
+      --muted: #706969;
+      --soft-muted: #8a8181;
+      --accent: #99575b;
+      --accent-deep: #814347;
+      --petal: #f5cdcb;
+      --petal-hover: #efbbb8;
+      --wash: #f7eeee;
+      --wash-deep: #f4e6e5;
+      --card: #fffdfd;
+      --line: rgba(112, 90, 90, 0.13);
+      --kbd-bg: #f6e8e7;
+      --shadow: 0 18px 60px rgba(90, 75, 75, 0.10), 0 2px 8px rgba(90, 75, 75, 0.04);
+      --card-shadow: 0 4px 18px rgba(86, 71, 71, 0.045), 0 1px 2px rgba(86, 71, 71, 0.03);
+      --ease: cubic-bezier(.23, 1, .32, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 20px 60px;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.8;
+      background: #ebe9e9;
+      background-image:
+        radial-gradient(ellipse at 8% 0%, #faf7f8 0%, transparent 55%),
+        radial-gradient(ellipse at 96% 90%, #e1dddd 0%, transparent 50%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: #e8cfcf;
+    }
+
+    .shell {
+      max-width: 960px;
+      margin: 0 auto;
+      background: rgba(255, 253, 253, 0.92);
+      border: 4px solid rgba(255, 255, 255, 0.95);
+      border-radius: 36px;
+      box-shadow: var(--shadow);
+      padding: 36px 40px 42px;
+      backdrop-filter: blur(20px);
+    }
+
+    /* 顶部抬头 */
+    .hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      background: var(--wash);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(153, 87, 91, 0.10);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      max-width: 580px;
+    }
+
+    .hero-mascot {
+      flex-shrink: 0;
+      width: 126px;
+      height: 114px;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      transition: transform 0.3s var(--ease);
+    }
+
+    .hero-mascot:hover {
+      transform: translateY(-3px) rotate(-3deg);
+    }
+
+    .hero-mascot img,
+    .hero-mascot svg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: contrast(1.06);
+    }
+
+    /* 快捷导航与搜索栏 */
+    .nav-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      margin: 22px 0 28px;
+      padding: 10px 12px;
+      background: rgba(255, 252, 252, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 24px rgba(86, 71, 71, 0.06);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .tab-btn:hover {
+      background: var(--wash);
+      color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--petal);
+      color: #513737;
+      font-weight: 600;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 190px;
+      max-width: 240px;
+      margin-left: auto;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--soft-muted);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px 0 32px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: rgba(247, 238, 238, 0.55);
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      transition: all 0.18s var(--ease);
+    }
+
+    .search-box input:focus {
+      outline: none;
+      background: #fff;
+      border-color: rgba(196, 114, 119, 0.45);
+      box-shadow: 0 0 0 3px rgba(196, 114, 119, 0.14);
+    }
+
+    /* 章节通用 */
+    .guide-section {
+      margin-bottom: 30px;
+      animation: fadeUp 0.28s var(--ease);
+    }
+
+    .guide-section[hidden] {
+      display: none !important;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 9px;
+      border-radius: 8px;
+      background: var(--kbd-bg);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    /* 三栏示意小卡 */
+    .columns-map {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .col-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      box-shadow: var(--card-shadow);
+      position: relative;
+    }
+
+    .col-card.center-tray {
+      background: linear-gradient(155deg, #fffdfd, #f9efef);
+      border-color: rgba(202, 130, 134, 0.25);
+    }
+
+    .col-kicker {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--soft-muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .col-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .col-tag {
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--wash);
+      color: var(--accent);
+    }
+
+    .col-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    /* 参考图同款：核心六步白底卡片 */
+    .quick-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: var(--card-shadow);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 150px;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .steps-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 11px;
+    }
+
+    .steps-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--kbd-bg);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .steps-list b {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .inline-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      margin: 0 2px;
+      border-radius: 7px;
+      background: var(--wash);
+      color: var(--accent-deep);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .side-mouse {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      color: var(--soft-muted);
+      font-size: 11.5px;
+    }
+
+    .side-mouse img,
+    .side-mouse svg {
+      width: 132px;
+      height: 122px;
+      object-fit: contain;
+    }
+
+    /* 功能详解双列网格 */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .feature-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feature-box.wide {
+      grid-column: 1 / -1;
+    }
+
+    .feature-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feature-head h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-mouse {
+      width: 34px;
+      height: 32px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .pill-tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--wash);
+      color: var(--accent);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .pill-tag.green {
+      background: #eaf0eb;
+      color: #4f685b;
+    }
+
+    .pill-tag.warm {
+      background: #f3ece1;
+      color: #7b5f3d;
+    }
+
+    .feature-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .how-list {
+      margin: 2px 0 0;
+      padding-left: 18px;
+      font-size: 12.8px;
+      color: var(--ink);
+      line-height: 1.85;
+    }
+
+    .how-list li + li {
+      margin-top: 4px;
+    }
+
+    .how-list span {
+      color: var(--muted);
+    }
+
+    /* 折叠补充小细节 */
+    details.more-tip {
+      margin-top: 4px;
+      background: var(--wash);
+      border-radius: 13px;
+      padding: 9px 14px;
+      font-size: 12.3px;
+    }
+
+    details.more-tip summary {
+      cursor: pointer;
+      color: var(--accent-deep);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    details.more-tip p {
+      margin: 8px 0 2px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* 参考图同款浅豆沙粉提示框 */
+    .soft-panel {
+      background: var(--wash);
+      border-radius: 22px;
+      padding: 22px 26px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .note-item b {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .note-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.85;
+    }
+
+    /* 底部快捷键栏（对齐参考图） */
+    .footer-bar {
+      margin-top: 26px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .shortcuts {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--kbd-bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: inset 0 -1px 0 rgba(153, 87, 91, 0.14);
+    }
+
+    .shortcut-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: 8px;
+    }
+
+    .footer-note {
+      font-size: 12px;
+      color: var(--soft-muted);
+    }
+
+    .empty-search {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--wash);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 780px) {
+      body {
+        padding: 14px 10px 40px;
+      }
+      .shell {
+        padding: 22px 18px 28px;
+        border-radius: 26px;
+      }
+      .hero {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .hero-mascot {
+        width: 88px;
+        height: 80px;
+      }
+      .columns-map,
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+      .quick-card {
+        grid-template-columns: 1fr;
+        padding: 20px 18px;
+      }
+      .side-mouse {
+        display: none;
+      }
+      .search-box {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 内置同款呆萌手绘风小老鼠 SVG 模板（当脱离本地目录单独发送给别人时自动兜底显示，永不破图） -->
+  <template id="fallback-mouse-svg">
+    <svg viewBox="0 0 220 195" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- 汗珠 -->
+      <path d="M35 28 C27 20, 41 11, 45 22" stroke="#353232" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M23 45 C14 39, 25 28, 32 38" stroke="#353232" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M18 64 C9 60, 17 48, 25 56" stroke="#353232" stroke-width="4.5" stroke-linecap="round"/>
+      <!-- 小尾巴 -->
+      <path d="M148 166 C172 174, 188 154, 202 158" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+      <!-- 大耳朵与身体轮廓 -->
+      <path d="M110 52 C102 28, 66 20, 44 42 C22 64, 26 105, 56 118 C61 128, 72 132, 88 133 L83 172 C82 181, 93 184, 98 176 C105 174, 115 174, 122 176 C127 184, 138 181, 137 172 L132 133 C148 132, 159 128, 164 118 C194 105, 198 64, 176 42 C154 20, 118 28, 110 52 Z" fill="#e5e6e6" stroke="#181717" stroke-width="6.5" stroke-linejoin="round"/>
+      <!-- 耳廓浅纹 -->
+      <path d="M90 39 L95 54 M130 39 L125 54 M38 96 L49 91 M44 108 L53 101 M182 96 L171 91 M176 108 L167 101 M63 92 C58 104, 59 114, 63 121 M157 92 C162 104, 161 114, 157 121" stroke="#8b8d8d" stroke-width="4.2" stroke-linecap="round"/>
+      <!-- 蚊香眼 -->
+      <path d="M84 108 C88 108, 90 103, 86 100 C81 97, 75 102, 77 109 C79 116, 90 118, 95 110 C99 101, 91 90, 80 92 C70 94, 67 107, 74 117" stroke="#181717" stroke-width="5" stroke-linecap="round"/>
+      <path d="M138 108 C142 108, 144 103, 140 100 C135 97, 129 102, 131 109 C133 116, 144 118, 149 110 C153 101, 145 90, 134 92 C124 94, 121 107, 128 117" stroke="#181717" stroke-width="5" stroke-linecap="round"/>
+      <!-- 胡须 -->
+      <path d="M58 122 L41 132 M65 128 L57 148 M162 122 L179 132 M155 128 L163 148" stroke="#181717" stroke-width="5" stroke-linecap="round"/>
+      <!-- 小爪爪 -->
+      <path d="M99 151 C99 163, 108 163, 108 151 M115 151 C115 163, 124 163, 124 151" stroke="#838585" stroke-width="4.2" stroke-linecap="round"/>
+    </svg>
+  </template>
+
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>本地安全编辑 · 酒馆 SillyTavern 预设小帮手</div>
+        <h1>懒人使用说明</h1>
+        <p class="hero-sub">
+          专为「妈咪我不想缝预设了!!」准备的省脑子小抄。不用背复杂规则，所有预设和草稿都在你自己的浏览器里安静读写，手滑了随时都能退回去 ( ˶'ᵕ'˶ )
+        </p>
+      </div>
+      <div class="hero-mascot" title="别晕别晕，其实超好上手的">
+        <img src="vendor/mouse/M015-厨师小图.png" alt="小老鼠主厨" data-fallback-mouse>
+      </div>
+    </header>
+
+    <nav class="nav-bar" aria-label="章节筛选与搜索">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-filter="all">全部一览</button>
+        <button type="button" class="tab-btn" data-filter="quick">30 秒上手</button>
+        <button type="button" class="tab-btn" data-filter="craft">格式与正则</button>
+        <button type="button" class="tab-btn" data-filter="update">追更偷懒</button>
+        <button type="button" class="tab-btn" data-filter="ai">AI 拼装与重塑</button>
+        <button type="button" class="tab-btn" data-filter="tips">防踩坑贴士</button>
+      </div>
+      <label class="search-box" aria-label="搜索说明">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="guide-search" placeholder="搜功能：正则 / 更新 / 改名 / 深度…">
+      </label>
+    </nav>
+
+    <!-- 01. 认认门：三栏布局 -->
+    <section class="guide-section" data-cat="quick">
+      <h2 class="section-title"><span class="section-badge">先认认门</span>左、中、右三栏分别干嘛的？</h2>
+      <div class="columns-map">
+        <article class="col-card">
+          <span class="col-kicker">LEFT · TARGET</span>
+          <h3>左侧：目标预设 <span class="col-tag">你的主锅</span></h3>
+          <p>放你打算长期用、最后要导出塞进酒馆的那份主预设。想从零搭一套，也可以点文件名旁边的 <span class="inline-pill">＋</span> 新建空预设。</p>
+        </article>
+        <article class="col-card center-tray">
+          <span class="col-kicker">MIDDLE · TEMPORARY</span>
+          <h3>中间：临时箱 <span class="col-tag">中转小推车</span></h3>
+          <p>从右边挑出来的条目、或者从左边暂时拆下来的旧条目都先躺在这儿。点选高亮定位、转格式、AI 拼装全在这里发车。</p>
+        </article>
+        <article class="col-card">
+          <span class="col-kicker">RIGHT · SOURCE</span>
+          <h3>右侧：取材预设 <span class="col-tag">零件素材库</span></h3>
+          <p>放拿来“拆零件”的其他预设（比如好用的文风、思维链、状态栏）。拆走零件不会改坏你电脑里的原文件，放心挑。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02. 30 秒极速上手六步 -->
+    <section class="guide-section" data-cat="quick">
+      <h2 class="section-title"><span class="section-badge">基础缝合</span>懒人六步走，不用动脑直接缝</h2>
+      <div class="quick-card">
+        <ol class="steps-list">
+          <li>
+            <span class="step-num">1</span>
+            <div><b>把预设丢进来：</b>左侧导入要修改的主预设，右侧导入拿来取材的预设（直接把 JSON 文件拖进框里也行；想先练手就点顶部的 <span class="inline-pill">试用示例</span>）。</div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div><b>挑进小推车：</b>看中右侧哪条，点它右下角的 <span class="inline-pill">←</span> 小箭头（或按住左侧手柄拖过去），把它拎进中间的<b>临时箱</b>。</div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div><b>点一下自动找亲戚：</b>点一下临时箱里的条目，左侧会自动高亮标出相同正文、同名或同类型的条目，方便你知道该塞在哪一带。</div>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <div><b>放进左侧主预设：</b>按住拖拽手柄直接拖进左侧；也可以勾选多条后点 <span class="inline-pill">← 放入选中</span>（或者直接点左侧高亮条目下方的虚线按钮“插到这条后面”）。</div>
+          </li>
+          <li>
+            <span class="step-num">5</span>
+            <div><b>改内容 &amp; 左右对照：</b>直接<b>点条目名称</b>就能改文字、角色和注入深度；点临时箱条目上的双箭头 <span class="inline-pill">对照</span> 按钮，能并排对比新旧内容并一键替换（被换下的旧条目会乖乖留在临时箱，不会丢）。</div>
+          </li>
+          <li>
+            <span class="step-num">6</span>
+            <div><b>打包进酒馆：</b>点右上角趴着小老鼠的粉色按钮 <span class="inline-pill">保存目标预设</span>（或按 <kbd>Ctrl S</kbd>），下载好的 JSON 就能直接导入酒馆啦。</div>
+          </li>
+        </ol>
+        <div class="side-mouse">
+          <img src="vendor/mouse/M031-晕乎乎.png" alt="晕乎乎小老鼠" data-fallback-mouse>
+          <span>拿错了也别慌<br>点“放回原处”就能退回</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. 格式适配与正则模式 -->
+    <section class="guide-section" data-cat="craft">
+      <h2 class="section-title"><span class="section-badge">进阶手艺</span>跨流派格式自动适配 &amp; 正则一起搬</h2>
+      <div class="feature-grid">
+        <article class="feature-box">
+          <div class="feature-head">
+            <h3>预设格式自动适配</h3>
+            <span class="pill-tag green">纯本地 · 不用 AI</span>
+          </div>
+          <p class="feature-desc">
+            不同预设作者写法不一样：有人直接写正文，有人包在 <code>&lt;XML标签&gt;</code> 或 <code>[方括号]</code> 里，还有人用 <code>{{setvar}}</code> 存变量再去汇总条目里用 <code>{{getvar}}</code> 读取。硬搬过去很容易不生效。
+          </p>
+          <ul class="how-list">
+            <li><b>无脑自动挡：</b>临时箱默认勾着 <span class="inline-pill">搬入时按目标格式适配</span>。往左栏拖入时，它会自动帮条目换上目标分组的同款标签/变量格式，并自动把读取宏接好。</li>
+            <li><b>预览手动挡：</b>勾选临时条目后点 <span class="inline-pill">识别与预览</span>（遇到多段混合条目时也会自动弹出），可以亲手选目标分组、指定读取条目、展开核对转换前后的正文。</li>
+            <li><b>随时反悔：</b>转换后仍保留了取材原文，点 <span class="inline-pill">还原取材正文</span> 就能一键变回原来的样子。</li>
+          </ul>
+        </article>
+
+        <article class="feature-box">
+          <div class="feature-head">
+            <h3>正则脚本搬运与分组</h3>
+            <span class="pill-tag warm">点睡帽小老鼠切换</span>
+          </div>
+          <p class="feature-desc">
+            很多状态栏、思维链折叠都离不开配套正则，不用去酒馆里一条条手搓导入，在这里就能连着预设一起缝好。
+          </p>
+          <ul class="how-list">
+            <li><b>怎么切过去：</b>点左栏或右栏标题旁那只<b>戴睡帽的小老鼠图标</b>，小老鼠变成拿笔写字的样子，三栏就同步切到<b>正则模式</b>啦（再点一下切回预设条目）。</li>
+            <li><b>支持哪些文件：</b>预设自带的正则会自动显示；也可以点 <span class="inline-pill">导入 JSON</span> 单独导入单条正则或正则列表文件。</li>
+            <li><b>整组打包 &amp; 自动去重：</b>会自动按前缀或 <code>【分组】</code> 折叠，按住组标题手柄能<b>整组拖走</b>。搬入时完全相同的重复正则会自动合并，编号冲突的会自动换新号，不打架。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 04. 追更神器：缝合记录 -->
+    <section class="guide-section" data-cat="update">
+      <h2 class="section-title"><span class="section-badge">追更神器</span>缝合记录：作者发新版了，不用重头再缝一遍</h2>
+      <div class="feature-grid">
+        <article class="feature-box wide">
+          <div class="feature-head">
+            <h3>把这次怎么缝的存成“菜谱”，下次一键重放</h3>
+            <span class="pill-tag">顶部工具栏 · 缝合记录</span>
+          </div>
+          <p class="feature-desc">
+            每次给预设搬完文风、关掉不想要的约束、调好顺序之后，最怕原作者第二天发了个 v2.0 更新。用「缝合记录」就能把你的全部改动记下来，几秒钟套进新版里：
+          </p>
+          <ul class="how-list">
+            <li><b>第一步（平时缝好后顺手存一下）：</b>缝完左侧目标预设后，点顶部 <span class="inline-pill">缝合记录</span> → <span class="inline-pill">保存缝合记录</span>，下载备份一份记录 JSON（当前浏览器里也会自动记住它）。</li>
+            <li><b>第二步（等预设出新版时）：</b>打开 <span class="inline-pill">缝合记录</span> 确认勾上了<b>「导入新版目标时自动缝合」</b>。如果取材预设也有更新，<b>先在右侧导入新版取材，再在左侧导入新版目标</b>。</li>
+            <li><b>第三步（核对冲突并套用）：</b>会自动弹出匹配预览！如果新版作者刚好也改了同一条，你可以在下拉框里轻松选“保留新版 / 按记录覆盖 / 放到列表末尾”，看一眼没问题点 <span class="inline-pill">应用缝合</span> 就大功告成啦。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05. AI 帮手三件套 -->
+    <section class="guide-section" data-cat="ai">
+      <h2 class="section-title"><span class="section-badge">AI 外援</span>不想自己找位置、或者想给预设安全“换皮”？</h2>
+      <div class="feature-grid">
+        <article class="feature-box wide">
+          <div class="feature-head">
+            <h3>准备工作：先配一次「AI 连接」</h3>
+            <span class="pill-tag green">密钥仅存本机浏览器</span>
+          </div>
+          <p class="feature-desc">
+            点顶部工具栏的 <span class="inline-pill">AI 连接</span>，填好兼容 OpenAI 格式的接口地址（例如 <code>https://api.xxx.com/v1</code>，也兼容 Gemini 官方接口）、API 密钥，点 <span class="inline-pill">拉取模型</span> 选一个模型后点 <span class="inline-pill">保存连接</span>。可以存多套常用接口随时切换。
+          </p>
+          <details class="more-tip">
+            <summary>隐私与流量小定心丸（点开看看）</summary>
+            <p>1. 接口地址和密钥只存在你当前浏览器的本地存储里，就算点「保存工程」把工程发给朋友，里面也<b>不会</b>带上你的密钥。<br>2. 无论点哪个 AI 按钮，<b>右侧整栏取材预设都绝不会被发送给模型</b>，只按需发送勾选的临时箱条目与左侧结构信息，省 Token 又安心。</p>
+          </details>
+        </article>
+
+        <article class="feature-box">
+          <div class="feature-head">
+            <h3>1. 正文语义分析 &amp; AI 拼装</h3>
+            <span class="pill-tag">临时箱中部按钮</span>
+          </div>
+          <p class="feature-desc">拿不准拆出来的条目属于哪一类、该往左侧哪个分组塞的时候，交给它来认路：</p>
+          <ul class="how-list">
+            <li><b>正文语义分析：</b>在临时箱勾选条目 → 点 <span class="inline-pill">正文语义分析</span> → <span class="inline-pill">分析勾选正文</span>。AI 会判断它是文风、思维链、格式还是约束，并匹配左侧分组；把握高的直接点弹窗右下角 <span class="inline-pill">AI 拼装</span> 就能落位（不会二次请求扣费）。</li>
+            <li><b>AI 拼装（两种模式）：</b>
+              <br>· <b>新增并适配</b>（稳妥首选）：只找位置并由程序转好格式，<b>绝不改写你的原文和左侧旧条目</b>。
+              <br>· <b>合并并调整</b>：可以在输入框用大白话吩咐它怎么融合、替换或挪动冲突条目，先看修改前后对比，满意再点应用。
+            </li>
+          </ul>
+        </article>
+
+        <article class="feature-box">
+          <div class="feature-head">
+            <h3>2. 防路由重塑（安全换人设/换腔调）</h3>
+            <span class="pill-tag">临时箱粉色渐变按钮</span>
+          </div>
+          <p class="feature-desc">想把预设里自带的“某某真君/叙述者”换成自己喜欢的名字和说话风格，又怕改坏里面的 <code>{{宏}}</code> 和标签？用这个就对啦：</p>
+          <ul class="how-list">
+            <li><b>选范围与识人设：</b>左上角选改「目标预设」或「临时箱」并勾选条目；展开<b>预设人设</b>，点 <span class="inline-pill">本地识别</span> 或 <span class="inline-pill">AI 识别</span> 抓出原名与尊号，填上新名字后点保存映射。</li>
+            <li><b>重塑提示词：</b>默认自带好用的内置重塑提示词；也可以自己写，或直接把 <code>.txt / .md / .json</code> 文件拖进提示词框里。</li>
+            <li><b>分开两步超稳当：</b>点底部 <span class="inline-pill">改名字和标题</span> 只精准替换人设名、尊号与标题；点 <span class="inline-pill">改内容</span> 则锁死所有宏、标签和名字占位符，只改写正文表述。预览区还能手动微调文字！</li>
+          </ul>
+          <details class="more-tip">
+            <summary>网络断了或回复格式歪了？去「请求日志」捞回来</summary>
+            <p>重塑窗口右上角有个 <span class="inline-pill">请求日志</span>，每次模型返回的原始内容都会自动留档。万一解析报错，点进去稍微修一下文本再点「本地解析并预览」，不用重新花钱发请求。</p>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <!-- 06. 参考图同款浅粉底：防踩坑贴士 -->
+    <section class="guide-section" data-cat="tips">
+      <h2 class="section-title"><span class="section-badge">贴心备忘</span>几个最容易挠头的小细节</h2>
+      <div class="soft-panel">
+        <div class="note-item">
+          <b>为什么有时候按住条目拖不动了？</b>
+          <p>看看列表上方是不是填了搜索词、选了类型/状态筛选，或者当前分组还没展开。为了防止在筛选一半的列表里盲拖把真实顺序搞乱，筛选状态下会贴心锁住拖拽——点一下 <span class="inline-pill">清除筛选</span>（分组模式下展开分组）就能恢复丝滑拖动啦。</p>
+        </div>
+        <div class="note-item">
+          <b>排序方案（常规 / 角色方案）</b>
+          <p>酒馆平时默认用<b>“常规”</b>。如果一份预设有多个方案，可以在搜索框右侧下拉切换：拖动顺序只调整当前方案，而条目增删和正文修改会同步到该预设的全部方案。没排进当前方案的“未编排”条目会列在末尾，移动或打开开关后就会加入当前方案。</p>
+        </div>
+        <div class="note-item">
+          <b>列表位置与“聊天内指定深度”</b>
+          <p>注入位置设为“聊天内指定深度”的条目，进酒馆后依然严格按你填的深度数字插入聊天记录；它在列表里的上下位置只按你的排序导出，方便你归类整理。条目类型以结构标签为主，结合预设分组和正文语义判断，手动改过的类型会跟着工程一起保存。</p>
+        </div>
+        <div class="note-item">
+          <b>左上角厨师小老鼠的小秘密（界面设置 &amp; 紧凑显示）</b>
+          <p>点击网页最左上角那只<b>厨师小老鼠图标</b>，可以打开「界面设置」：不仅能改大标题，还能把列表从“分组折叠”切成“目录筛选”或“全部平铺”。觉得条目太多翻着累，点工具栏的 <span class="inline-pill">紧凑显示 / 展开显示</span> 就能一屏看更多。</p>
+        </div>
+        <div class="note-item">
+          <b>自动草稿 vs 保存工程 vs 保存目标预设</b>
+          <p>平时编辑会自动存为当前浏览器的本地草稿，刷新网页也不丢；点顶部的 <span class="inline-pill">保存工程</span> 会把两边预设、临时箱和缝合记录整包存下来，方便换浏览器或换电脑接着干活；而点右上角的 <span class="inline-pill">保存目标预设</span> 导出的就只是左侧那份可以直接喂给酒馆的成品 JSON 啦。</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="no-result" class="empty-search" hidden>
+      没有搜到和这个词有关的说明捏，换个关键词（比如“正则”、“更新”、“格式”、“深度”、“工程”）试试看吧 ૮ ˶ᵔ ᵕ ᵔ˶ ა
+    </div>
+
+    <footer class="footer-bar">
+      <div class="shortcuts" aria-label="常用快捷键">
+        <span class="shortcut-pair"><kbd>Ctrl Z</kbd> 撤销上一步</span>
+        <span class="shortcut-pair"><kbd>Ctrl Shift Z</kbd> 重做</span>
+        <span class="shortcut-pair"><kbd>Ctrl S</kbd> 保存左侧目标预设</span>
+      </div>
+      <span class="footer-note">所有移动、编辑、替换、格式适配与 AI 缝合均支持一键撤销</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      // 图片兜底：如果 HTML 被单独发到没有原项目目录的电脑上，自动切换为内置同款手绘小老鼠 SVG
+      const tpl = document.getElementById('fallback-mouse-svg');
+      document.querySelectorAll('img[data-fallback-mouse]').forEach(img => {
+        const swap = () => {
+          if (!tpl) return;
+          const svg = tpl.content.firstElementChild.cloneNode(true);
+          img.replaceWith(svg);
+        };
+        img.addEventListener('error', swap, { once: true });
+        if (img.complete && img.naturalWidth === 0) swap();
+      });
+
+      // 顶部标签筛选 + 关键词搜索联动
+      const tabs = [...document.querySelectorAll('.tab-btn')];
+      const sections = [...document.querySelectorAll('.guide-section')];
+      const searchInput = document.getElementById('guide-search');
+      const noResult = document.getElementById('no-result');
+      let currentCat = 'all';
+
+      function updateView() {
+        const query = searchInput.value.trim().toLowerCase();
+        let shown = 0;
+        sections.forEach(sec => {
+          const catMatch = currentCat === 'all' || sec.dataset.cat === currentCat;
+          const textMatch = !query || sec.textContent.toLowerCase().includes(query);
+          const visible = catMatch && textMatch;
+          sec.hidden = !visible;
+          if (visible) shown++;
+        });
+        noResult.hidden = shown > 0;
+      }
+
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCat = btn.dataset.filter;
+          tabs.forEach(t => t.classList.toggle('active', t === btn));
+          updateView();
+        });
+      });
+
+      searchInput.addEventListener('input', updateView);
+    })();
+  </script>
+</body>
+</html>
