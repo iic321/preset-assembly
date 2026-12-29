@@ -1791,7 +1791,7 @@
     const regex=workspaceMode==='regex';
     if(stitchPlan?.workspace!==workspaceMode&&regex)$('#stitch-mode').value='insert';
     $('#stitch-mode').closest('label').hidden=regex;
-    $('#ai-stitch-dialog .semantic-notice').textContent=regex?'只转换匹配表达式中的完整标签。替换内容、捕获组和开关保持原样。':'AI 对比取材分组格式和目标条目，由拼装台转换正文外层和变量。';
+    $('#ai-stitch-dialog .semantic-notice').textContent=regex?'只转换匹配表达式中的完整标签。替换内容、捕获组和开关保持原样。':'AI 对比取材分组格式和目标条目，由缝纫台转换正文外层和变量。';
     $('#stitch-instruction').placeholder=regex?'例如，把会话标签对应到目标的聊天标签。':'例如，把文风放入目标文风组。';
     const groups=C.regions(state.left);
     const checked = state.tray.filter(item=>state.checked.includes(item.key)).map(item=>{
