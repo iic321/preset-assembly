@@ -814,7 +814,6 @@
             let adapted = null;
             if (from === 'tray' && to === 'left') {
               adapted = prepareFormat([key], { index });
-              if (adapted === false) { render({ drop: true }); all('.list-area').forEach(el => el.style.scrollBehavior = ''); return; }
             }
             transact('已调整条目位置', () => {
               if (adapted) { applyFormatState(adapted); return; }
@@ -921,13 +920,24 @@
     formatSession = { keys, options, choices: {}, plan };
     drawFormat(plan); $('#format-dialog').showModal();
   }
+  const formatNotice=document.createElement('div');
+  formatNotice.className='format-notice';
+  formatNotice.setAttribute('role','status');
+  document.body.append(formatNotice);
+  let formatNoticeTimer;
+  function warnFormat(){
+    formatNotice.textContent='系统无法识别格式，建议手动修改-v-';
+    formatNotice.classList.add('visible');
+    clearTimeout(formatNoticeTimer);
+    formatNoticeTimer=setTimeout(()=>formatNotice.classList.remove('visible'),5200);
+  }
   function prepareFormat(keys, options = {}) {
     if (state.autoFormat === false || !keys.some(key => { const item = findItem('tray', key); return item && item.origin?.docId !== state.left.id && !item.prompt.marker && !C.builtin.has(item.prompt.identifier); })) return null;
     try {
       const plan = F.plan(formatInput(keys, options));
-      if (plan.issues.length) { openFormat(keys, options, plan); return false; }
+      if (plan.issues.length) { warnFormat(); return null; }
       return plan;
-    } catch (error) { toast(error.message, true); return false; }
+    } catch { warnFormat(); return null; }
   }
   function drawFormat(provided = null) {
     const session = formatSession;
@@ -971,7 +981,6 @@
     const recommendation = C.suggestInsertion(state.left, selected());
     const chosenIndex = index ?? recommendation.index;
     const adapted = prepareFormat([key], index === undefined ? {} : { index });
-    if (adapted === false) return;
     if (chosenIndex === null && !adapted) return toast(`${recommendation.reason}。点击左侧条目下方的“插到这条后面”，或拖动条目放入。`);
     let inserted;
     if (transact('已将临时条目插入目标预设', () => { if (adapted) { applyFormatState(adapted); inserted = state.left.items.find(item => item.key === key); } else { inserted = C.insert(state, key, 'left', chosenIndex, recommendation.restore && chosenIndex === recommendation.index); if (index === undefined) C.attachGroup(state.left, inserted, recommendation.group); state.selected = null; } })) {
@@ -986,7 +995,6 @@
     if (!state.left || !state.checked.length) return;
     const keys = state.tray.filter(item => state.checked.includes(item.key)).map(item => item.key);
     const adapted = prepareFormat(keys);
-    if (adapted === false) return;
     if (transact(`已放入 ${keys.length} 条选中条目`, () => {
       if (adapted) { applyFormatState(adapted); return; }
       for (const key of keys) {
@@ -1980,7 +1988,6 @@
     if (!target || !source) return;
     if (!await ask('替换目标条目', `用「${source.prompt.name}」替换「${target.prompt.name}」。原条目移入临时箱，目标位置保持不变。`, '替换')) return;
     const adapted = prepareFormat([comparing], { replaceKey: targetKey });
-    if (adapted === false) return;
     if (transact('已替换条目，原条目保留在临时箱', () => { if (adapted) applyFormatState(adapted); else C.replace(state, comparing, targetKey); state.selected = null; })) { $('#compare').close(); toast('已替换，原条目已保留在临时箱'); }
   };
   document.addEventListener('keydown', event => {

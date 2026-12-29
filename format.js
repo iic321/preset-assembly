@@ -125,19 +125,51 @@
     }
     return output + text.slice(cursor);
   }
+  function nearby(doc,index,group){
+    if(index==null||!group)return group;
+    const votes=new Map();
+    for(const [delta,weight] of [[-1,3],[0,3],[-2,2],[1,2],[-3,1]]){
+      const i=index+delta,item=doc.items[i];
+      if(!group.indices.includes(i)||!item?.listed||item.prompt.marker||C.builtin.has(item.prompt.identifier))continue;
+      let parts;
+      try{parts=pieces(item.prompt);}catch{continue;}
+      const part=parts[0];
+      if(parts.length!==1||part.control||part.controls?.length||!part.body.trim()||boundary(part.body)||/^\s*\{\{get(?:global)?var::/i.test(part.body))continue;
+      const text=part.body.trim(),found=shape(text);
+      const mode=part.name?'variables':part.slots?.length?'slots':'direct';
+      const pattern={mode,style:found.style,field:found.field||'',xmlPattern:found.xmlPattern};
+      const key=JSON.stringify(pattern);
+      if(!votes.has(key)){
+        const lead=text.match(/\r?\n(?:[ \t]*\r?\n)*[ \t]*/)?.[0];
+        const tail=text.match(/(?:\r?\n[ \t]*)+(?=<\/[^>\n]+>$)/)?.[0];
+        const braces=found.style==='bracket'?text[0]:undefined;
+        const heading=found.style==='field'?text.match(/^#+\s+[\w.-]+\s*[:：][ \t]*/)?.[0]:undefined;
+        const sep=found.xmlPattern?text.match(/^<[^:\n]+(:[ \t]*)/)?.[1]:undefined;
+        votes.set(key,{pattern,layout:{lead,tail,braces,heading,sep},score:0,count:0});
+      }
+      const vote=votes.get(key);vote.score+=weight;vote.count++;
+    }
+    const ranked=[...votes.values()].sort((a,b)=>b.score-a.score),best=ranked[0];
+    if(!best||best.count<2||best.score<=ranked.slice(1).reduce((n,v)=>n+v.score,0))return group;
+    return {...group,...best.pattern,layout:best.layout};
+  }
   function dress(text, format, title) {
     if (!text.trim()) return text;
     const found = shape(text), label = found.label || title || '新增条目', body = found.body.trim();
+    const {lead,tail,braces,heading,sep}=format.layout||{};
+    const wrapped=tag=>'<'+tag+'>'+(lead||'\n\n')+body+(tail||'\n\n')+'</'+tag+'>';
     if (format.style === found.style && (format.style !== 'field' || format.field === found.field) && (format.style !== 'xml' || !format.xmlPattern || format.xmlPattern.tag === found.xmlPattern?.tag)) return text;
     if (format.style === 'xml') {
       if (format.xmlPattern) {
-        const tag = `${format.xmlPattern.tag}: ${label.replace(/[<>\n]/g, '').trim()}`;
-        return `<${tag}>\n\n${body}\n\n</${tag}>`;
+        const tag = `${format.xmlPattern.tag}${sep||": "}${label.replace(/[<>\n]/g, '').trim()}`;
+        return wrapped(tag);
       }
       const tag = label.normalize('NFKC').replace(/[^\p{L}\p{N}_.:-]+/gu, '_').replace(/^_+|_+$/g, '') || '新增条目';
       const valid = /^[\p{L}_]/u.test(tag) ? tag : `条目_${tag}`;
-      return `<${valid}>\n\n${body}\n\n</${valid}>`;
+      return wrapped(valid);
     }
+    if(format.style==='bracket'&&braces)return braces+label+({'[':']','【':'】','［':'］'})[braces]+(lead||'\n')+body;
+    if(format.style==='field'&&heading)return heading+label+(lead||'\n')+body;
     if (format.style === 'bracket') return `[${label}]\n${body}`;
     if (format.style === 'field') return `# ${format.field}: ${label}\n${body}`;
     return found.style === 'plain' ? text.trim() : body;
@@ -172,7 +204,9 @@
         const rowId = `${key}:${partIndex}`, choice = choices[rowId] || {};
         const thinkingPart = part.name && /(?:_cot$|思维|思考)/i.test(part.name) ? format.groups.filter(group => S.family(group.label) === 'thinking') : [];
         const equivalent = recommendation.group ? format.groups.filter(group => group.id === recommendation.group.id || S.family(group.label) === S.family(recommendation.group.label)) : [];
-        const requested = choice.groupId || (thinkingPart.length === 1 ? thinkingPart[0].id : null) || (index != null ? S.groupAt(state.left, index + offset)?.id : null) || (equivalent.length === 1 ? equivalent[0].id : recommendation.group?.id) || (recommendation.index != null ? S.groupAt(state.left, recommendation.index)?.id : null) || (format.groups.length === 1 ? format.groups[0].id : null);
+        const at=index==null?null:index+offset;
+        const adjacent=at==null?null:S.groupAt(state.left,at)||format.groups.find(g=>g.indices[0]===at&&g.schema.type!=='section');
+        const requested = choice.groupId || adjacent?.id || (thinkingPart.length === 1 ? thinkingPart[0].id : null) || (equivalent.length === 1 ? equivalent[0].id : recommendation.group?.id) || (recommendation.index != null ? S.groupAt(state.left, recommendation.index)?.id : null) || (format.groups.length === 1 ? format.groups[0].id : null);
         const group = format.groups.find(group => group.id === requested);
         const rowIssues = [];
         if (boundary(part.body)) rowIssues.push('这一部分是结构边界，选择里面的正文条目搬入');
@@ -180,7 +214,11 @@
         if (part.controls?.length) rowIssues.push(`附带控制变量「${part.controls.join('、')}」，删除这些开关或连同对应功能处理`);
         if (!group) rowIssues.push('选择目标分组');
         if (fragments.length > 1 && !choice.confirmed) rowIssues.push('确认这一部分的目标分组');
-        const destination = group || { style: 'plain', mode: 'direct', readers: [] };
+        const destination = nearby(state.left,index==null?null:index+offset,group) || { style: 'plain', mode: 'direct', readers: [] };
+        if(index!=null&&group&&destination===group){
+          const counts=Object.values(group.votes).sort((a,b)=>b-a);
+          if(!counts.length||counts[0]===counts[1])rowIssues.push('分组格式不明确');
+        }
         const expanded = expand(part.body, dictionary, rowIssues);
         let content = dress(expanded, destination, part.name || original.prompt.name), reader = null, outputTag = '';
         const variableBase = `stitch_${original.prompt.identifier.replace(/[^\w]/g, '_')}_${partIndex}`;
@@ -188,6 +226,7 @@
         while (dictionary.reserved.has(`local:${variableKey}`)) variableKey = `${variableBase}_${suffix++}`;
         if (destination.mode === 'variables' || destination.mode === 'slots') {
           reader = choice.readerId ? state.left.items.find(entry => entry.prompt.identifier === choice.readerId) : destination.readers.length && (destination.readers.length === 1 || destination.readers[0].count > destination.readers[1].count) ? state.left.items.find(entry => entry.prompt.identifier === destination.readers[0].id) : null;
+          if(reader&&index!=null&&index+offset>state.left.items.indexOf(reader))rowIssues.push('变量需要放在读取条目前面');
           if (!reader) rowIssues.push('选择读取变量的目标条目');
           else if (!macros(reader.prompt.content || '').some(block => ['getvar', 'getglobalvar'].includes(block.op))) rowIssues.push('读取条目没有独立的变量位置');
           else if (Number(original.prompt.injection_position || 0) !== Number(reader.prompt.injection_position || 0) || Number(original.prompt.injection_position) === 1 && ['injection_depth', 'injection_order'].some(field => original.prompt[field] !== reader.prompt[field])) rowIssues.push('变量定义和读取使用不同注入位置，调整后再放入');
@@ -209,13 +248,13 @@
         sourceItem.prompt.content = content;
         if (fragments.length > 1) sourceItem.prompt.name = `${original.prompt.name} · ${part.name || '正文'}`;
         sourceItem.material = { name: original.origin?.name || source?.name || '', prompt: originalPrompt };
-        sourceItem.adaptation = { version: 1, originalContent: part.original, outputContent: content, rule: { fragment: part.name, style: destination.style, field: destination.field || '', ...(destination.xmlPattern ? { xmlPattern: destination.xmlPattern } : {}), mode: destination.mode, variableKey: reader ? variableKey : null, outputTag }, groupLabel: group.label };
+        sourceItem.adaptation = { version: 1, originalContent: part.original, outputContent: content, rule: { fragment: part.name, layout:destination.layout, style: destination.style, field: destination.field || '', ...(destination.xmlPattern ? { xmlPattern: destination.xmlPattern } : {}), mode: destination.mode, variableKey: reader ? variableKey : null, outputTag }, groupLabel: group.label };
         if (reader) sourceItem.adaptation.binding = { docId: state.left.id, readerId: reader.prompt.identifier, call: `{{getvar::${variableKey}}}`, anchors: macros(reader.prompt.content).filter(block => ['getvar', 'getglobalvar'].includes(block.op)).map(block => block.raw).reverse() };
         if (partIndex) state.tray.push(sourceItem);
         else state.tray[state.tray.findIndex(entry => entry.key === key)] = sourceItem;
         const recommended=fragments.length===1&&recommendation.index!=null&&
           (recommendation.group?.id===group.id||!recommendation.group&&(group.schema.type==='document'||group.indices.includes(recommendation.index-1)));
-        const position = reader ? state.left.items.indexOf(reader) : index != null ? index + offset : recommended ? recommendation.index : group.schema.type === 'document' ? state.left.items.length : C.regions(state.left).find(region => region.id === group.id)?.index ?? group.index;
+        const position = index != null ? index + offset : reader ? state.left.items.indexOf(reader) : recommended ? recommendation.index : group.schema.type === 'document' ? state.left.items.length : C.regions(state.left).find(region => region.id === group.id)?.index ?? group.index;
         const incoming = replaceKey && !partIndex ? C.replace(state, sourceItem.key, replaceKey) : C.insert(state, sourceItem.key, 'left', position);
         if (group.schema.type !== 'document') C.attachGroup(state.left, incoming, group); offset++;
       }

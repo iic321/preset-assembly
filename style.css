@@ -516,3 +516,7 @@ body>.sortable-fallback .entry-actions,body>.sortable-fallback .entry-check{disp
   }
   .list-area .entry,.list-area .entry-name{touch-action:manipulation}
 }
+
+.format-notice{position:fixed;right:18px;bottom:18px;z-index:9999;color:#b72e43;background:#fffafaed;padding:5px 10px;border-radius:10px;font-size:12px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
+.format-notice.visible{opacity:1;transform:none}
+@media(max-width:820px){.format-notice{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;right:8px}}
