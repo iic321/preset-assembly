@@ -364,7 +364,7 @@
       panel.querySelector('.regex-fold-tools').hidden = !regex;
       if (panel.querySelector('[data-new]')) panel.querySelector('[data-new]').hidden = regex;
     }
-    for (const selector of ['.format-entrypoint', '.semantic-entrypoint', '#open-recipe', '#demo']) $(selector).hidden = regex;
+    for (const selector of ['.format-entrypoint', '#semantic-open', '#rf-open', '#open-recipe', '#demo']) $(selector).hidden = regex;
     $('.tray-explanation p').innerHTML = regex ? '从右侧取出正则，再拖入左侧<small>勾选后也可点击下方 ← 放入选中</small>' : '点击条目可高亮定位左侧同名项<small>勾选需要合并的条目后点击下方 ← 放入选中</small>';
   }
   function regexCurrent() { return state.regexTray.find(item => item.key === state.regexSelected) || state.regexTray.find(item => state.regexChecked.includes(item.key)); }
@@ -457,6 +457,7 @@
     fitPhoneTray();
     $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length;
     $('#export-left').disabled = !state.left; $('#export-right').disabled = !state.right;
+    $('#ai-stitch-open').disabled=!state.left||!tray.length;
     $('#insert-selected').disabled = !state.left || !state.regexChecked.length;
     $('#return-selected').disabled = !current?.origin || state[current.origin.side]?.id !== current.origin.docId;
     all('[data-add]').forEach(button => { button.disabled = !state[button.dataset.add]; });
@@ -680,6 +681,27 @@
       ${match ? `<button class="match-insert" data-action="insert-here" title="${escape(match.reason)}" ${attrs}>${icon('arrow-left')}${match.original ? '插回原位置' : '插到这条后面'}</button>` : ''}
       ${side === 'tray' ? `<div class="entry-origin" title="${escape(item.origin?.name || '')}">来自 ${escape(item.origin?.name || '新建条目')} · 点击选中，双击编辑</div>` : ''}</article>`;
   }
+  const dragHandle=()=>phoneLayout.matches?'.entry,.regex-group-handle,.prompt-group .section-toggle':'.drag-handle,.regex-group-handle,.prompt-group .section-toggle';
+  const entryControls='button:not(.entry-name),input,textarea,select,a,.entry-actions';
+  let lastTap=null;
+  function clearTap(){lastTap=null;}
+  document.addEventListener('click',event=>{
+    if(!phoneLayout.matches||!event.detail)return;
+    const card=event.target.closest('.list-area .entry');
+    if(!card||event.target.closest(entryControls)){clearTap();return;}
+    const side=card.closest('[data-list]').dataset.list,key=card.dataset.key;
+    const previous=lastTap;
+    lastTap={side,key,time:event.timeStamp,x:event.clientX,y:event.clientY};
+    if(previous&&previous.key===key&&previous.side===side&&event.timeStamp-previous.time<360&&Math.hypot(previous.x-event.clientX,previous.y-event.clientY)<32){
+      clearTap();
+      event.stopPropagation();
+      (workspaceMode==='regex'?openRegexEditor:openEditor)(side,key);
+    }else if(side!=='tray')event.stopPropagation();
+  },true);
+  document.addEventListener('scroll',e=>{if(e.target.matches?.('.list-area'))clearTap();},true);
+  for(const type of ['selectstart','contextmenu'])document.addEventListener(type,e=>{
+    if(phoneLayout.matches&&e.target.closest('.list-area :is(.entry,.list-section)')&&!e.target.closest('input,textarea'))e.preventDefault();
+  });
   function installDrag() {
     let emptyDrop=null;
     const trackEmpty=event=>{
@@ -702,7 +724,10 @@
           if(Sortable.dragged?.classList.contains('empty-group'))return origin===side;
           return origin === side || (side === 'tray' && origin !== 'tray') || (origin === 'tray' && Boolean(state[side]));
         } },
-        draggable: '.entry,.regex-group,.prompt-group', handle: '.drag-handle,.regex-group-handle,.prompt-group .section-toggle', animation: 290,
+        draggable: '.entry,.regex-group,.prompt-group', handle: dragHandle(), animation: 290,
+        filter:e=>phoneLayout.matches&&!!e.target.closest('.entry')&&!!e.target.closest(entryControls),
+        preventOnFilter:false,
+        onChoose:clearTap,
         easing: 'cubic-bezier(.23,1,.32,1)', forceFallback: true, fallbackOnBody: true,
         fallbackTolerance: 5, delay: 320, delayOnTouchOnly: true, touchStartThreshold: 7,
         scroll: true, scrollSensitivity: 40, scrollSpeed: 12, bubbleScroll: false,
@@ -1354,7 +1379,7 @@
     const trayCard = event.target.closest('#tray-list .entry');
     if (trayCard) { if (workspaceMode === 'regex') selectRegex(trayCard.dataset.key); else selectTray(trayCard.dataset.key); }
   });
-  $('#tray-list').addEventListener('dblclick', event => { const card = event.target.closest('.entry'); if (card && !event.target.closest('.entry-actions')) (workspaceMode === 'regex' ? openRegexEditor : openEditor)('tray', card.dataset.key); });
+  $('#tray-list').addEventListener('dblclick', event => { if(phoneLayout.matches)return; const card = event.target.closest('.entry'); if (card && !event.target.closest('.entry-actions')) (workspaceMode === 'regex' ? openRegexEditor : openEditor)('tray', card.dataset.key); });
   $('#tray-list').addEventListener('keydown', event => {
     if (event.target.matches('.entry') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); (workspaceMode === 'regex' ? selectRegex : selectTray)(event.target.dataset.key); }
   });
@@ -1524,6 +1549,8 @@
   }
   arrangeTools();
   phoneLayout.addEventListener('change',()=>{
+    clearTap();
+    sortables.forEach(sortable=>sortable.option('handle',dragHandle()));
     arrangeTools();
     if(document.body.dataset.ready==='true')render();
   });
@@ -1635,7 +1662,7 @@
   $('#semantic-open').onclick = openAISettings;
   $('#ai-settings').onclick = openAISettings;
   $('#connection-select').onchange = event => chooseConnection(event.target.value);
-  $('#stitch-connection').onchange = event => chooseConnection(event.target.value);
+  $('#stitch-connection').onchange = event => {stitchController?.abort();stitchPlan=null;$('#stitch-apply').disabled=true;chooseConnection(event.target.value);};
   $('#connection-new').onclick = () => { connections.selected = ''; fillConnection(null); refreshConnections(); $('#connection-status').textContent = '填写新连接后点击保存。'; };
   $('#connection-save').onclick = async () => {
     const button = $('#connection-save'); button.disabled = true;
@@ -1710,7 +1737,7 @@
     if (!route.operations.length&&!review.length) return false;
     let plan;
     try {
-      plan = route.operations.length?PresetAIStitch.plan({target:state.left,tray},route):{left:state.left,tray};
+      plan = route.operations.length?PresetAIStitch.plan({target:state.left,tray,source:state.right},route):{left:state.left,tray};
     } catch(error) {
       if ($('#semantic-dialog').open) $('#semantic-status').textContent=error.message;
       else toast(error.message,true);
@@ -1727,7 +1754,11 @@
     }
     return true;
   }
-  $('#semantic-stitch').onclick = () => { if(semanticResults && state.left) assembleAnalyzed(semanticResults); };
+  $('#semantic-stitch').onclick = () => { if(!semanticResults||!state.left)return;
+    if(!currentConnection().model)return assembleAnalyzed(semanticResults);
+    state.checked=semanticResults.map(t=>t.key);
+    $('#semantic-apply').click();
+    if(!$('#semantic-dialog').open)$('#ai-stitch-open').click(); };
   $('#semantic-apply').onclick = () => {
     if (!semanticResults) return;
     if (transact('已应用正文语义分类', () => {
@@ -1742,9 +1773,14 @@
   $('#semantic-dialog').addEventListener('close', () => { semanticController?.abort(); modelController?.abort(); });
   $('#semantic-dialog').addEventListener('cancel', () => { semanticController?.abort(); modelController?.abort(); });
   $('#stitch-settings').onclick = openAISettings;
-  const stitchItems=()=>state.checked.length?state.tray.filter(item=>state.checked.includes(item.key)):state.tray;
+  const stitchItems=()=>workspaceMode==='regex'?state.regexTray.filter(t=>!state.regexChecked.length||state.regexChecked.includes(t.key)):state.checked.length?state.tray.filter(item=>state.checked.includes(item.key)):state.tray;
   $('#ai-stitch-open').onclick = () => {
-    if (!state.left || !state.tray.length) return;
+    if (!state.left || !stitchItems().length) return;
+    const regex=workspaceMode==='regex';
+    if(stitchPlan?.workspace!==workspaceMode&&regex)$('#stitch-mode').value='insert';
+    $('#stitch-mode').closest('label').hidden=regex;
+    $('#ai-stitch-dialog .semantic-notice').textContent=regex?'只转换匹配表达式中的完整标签。替换内容、捕获组和开关保持原样。':'AI 对比取材分组格式和目标条目，由拼装台转换正文外层和变量。';
+    $('#stitch-instruction').placeholder=regex?'例如，把会话标签对应到目标的聊天标签。':'例如，把文风放入目标文风组。';
     const groups=C.regions(state.left);
     const checked = state.tray.filter(item=>state.checked.includes(item.key)).map(item=>{
       const result=semanticResults?.find(r=>r.key===item.key);
@@ -1754,22 +1790,26 @@
       if(local)return {...item,semantic:{...local.semantic,targetId:state.left.id,profile:state.left.profile}};
       return analyzed.semantic?.local?{...item,semantic:null}:analyzed;
     });
-    if (checked.length && checked.every(item=>PresetAIStitch.analysis(state.left,item)) && assembleAnalyzed(checked)) return;
+    if (!regex&&!currentConnection().model&&checked.length && checked.every(item=>PresetAIStitch.analysis(state.left,item)) && assembleAnalyzed(checked)) return;
     refreshConnections();
     const scope=stitchItems();
-    const current = stitchPlan && stitchPlan.scope===JSON.stringify(scope.map(t=>t.key)) && stitchPlan.mode === $('#stitch-mode').value && PresetAIStitch.signature(state.left, state.tray) === stitchPlan.inputSignature;
+    const current = stitchPlan && stitchPlan.workspace===workspaceMode && stitchPlan.sourceId===state.right?.id && stitchPlan.scope===JSON.stringify(scope.map(t=>t.key)) && stitchPlan.mode === $('#stitch-mode').value && PresetAIStitch.signature(state.left, workspaceMode==='regex'?state.regexTray:state.tray) === stitchPlan.inputSignature;
     if (!current) { stitchPlan = null; $('#stitch-apply').disabled = true; $('#stitch-results').innerHTML = ''; }
-    $('#stitch-scope').textContent = `目标预设 ${state.left.items.length} 条，本次处理临时箱 ${scope.length} 条。按原分类和顺序在本地定位，无法定位的条目再交给 AI。`;
+    $('#stitch-scope').textContent = regex?`对比两边的标签，处理临时箱 ${scope.length} 条正则。`:`本次处理 ${scope.length} 条。发送目标条目、临时条目和取材分组格式。`;
     if (!current) $('#stitch-status').textContent = '生成结果后，检查改动再应用。';
     $('#ai-stitch-dialog').showModal();
+    const connection=currentConnection();
+    if(!current&&connection.model&&connection.url&&!$('#stitch-instruction').value.trim()&&$('#stitch-mode').value==='insert')$('#stitch-run').click();
   };
   function stitchText(prompt, enabled) {
     if (!prompt) return '';
+    if(workspaceMode==='regex')return prompt.content;
     return `${prompt.name || ''}\n${enabled ? '启用' : '停用'} · ${prompt.role || '占位'} · ${Number(prompt.injection_position) === 1 ? `深度 ${prompt.injection_depth ?? 4}，顺序 ${prompt.injection_order ?? 100}` : '列表顺序'}\n\n${prompt.content || (prompt.marker ? '酒馆占位' : '空正文')}`;
   }
   $('#stitch-run').onclick = async () => {
     if (stitchController) return;
-    const input = { target: C.clone(state.left), tray: C.clone(state.tray), mode: $('#stitch-mode').value };
+    const regex=workspaceMode==='regex',workspace=workspaceMode;
+    const input = { source:state.right,compare:Boolean(currentConnection().model),target: C.clone(state.left), tray: C.clone(regex?state.regexTray:state.tray), mode: $('#stitch-mode').value };
     const scope=stitchItems().map(t=>t.key);
     stitchController = new AbortController(); const controller = stitchController;
     const timer = setTimeout(() => controller.abort(), 300000);
@@ -1777,24 +1817,41 @@
     $('#stitch-results').innerHTML = '';
     $('#stitch-status').textContent = 'AI 正在安排条目位置并处理内容冲突';
     try {
-      const proposal = await PresetAIStitch.propose({ ...input, tray:input.tray.filter(t=>scope.includes(t.key)), ...currentConnection(), instruction: $('#stitch-instruction').value, signal: controller.signal });
-      if(proposal.operations?.some(op=>op.tray_id&&!scope.includes(op.tray_id)))throw Error('拼装方案引用了未选中的条目。');
-      stitchPlan = PresetAIStitch.plan(input, proposal);
+      const request={...input,tray:input.tray.filter(t=>scope.includes(t.key)),...currentConnection(),instruction:$('#stitch-instruction').value,signal:controller.signal};
+      const proposal=regex?null:await PresetAIStitch.propose(request);
+      if(proposal?.operations?.some(op=>op.tray_id&&!scope.includes(op.tray_id)))throw Error('拼装方案引用了未选中的条目。');
+      const planned=regex?await PresetAIStitch.regexPlan(request):PresetAIStitch.plan(input,proposal);
+      if(controller.signal.aborted||request.instruction!==$('#stitch-instruction').value)throw Error('要求已变动，请重新生成方案。');
+      stitchPlan=planned;
+      stitchPlan.workspace=workspace;stitchPlan.sourceId=input.source?.id;
+      if(regex){
+        stitchPlan.mode=input.mode;
+        stitchPlan.inputSignature=PresetAIStitch.signature(input.target,input.tray);
+      }
       stitchPlan.scope=JSON.stringify(scope);
       const types = { insert: '插入', replace: '替换', edit: '修改', move: '移动', stage: '移入临时箱' };
       $('#stitch-results').innerHTML = stitchPlan.rows.map(row => `<article class="recipe-row"><div class="recipe-row-head"><span class="type-tag">${types[row.type]}</span><b>${escape(row.name)}</b></div><p>${escape(row.position || row.reason)}</p>${row.position && row.reason ? `<p>${escape(row.reason)}</p>` : ''}<details class="recipe-diff"><summary>查看修改前后</summary><div class="field-diff"><section><b>修改前</b><pre>${escape(row.before ? stitchText(row.before, row.beforeEnabled) : '目标中没有此条目')}</pre></section><section><b>修改后</b><pre>${escape(row.after ? stitchText(row.after, row.afterEnabled) : '原条目保留在临时箱')}</pre></section></div></details></article>`).join('');
       $('#stitch-status').textContent = `${stitchPlan.rows.length} 项改动。${stitchPlan.checks.join('、')}检查通过。${stitchPlan.notes || '检查条目位置和修改内容后应用。'}`;
-      $('#stitch-apply').disabled = !stitchPlan.rows.length&&!proposal.review?.length;
+      $('#stitch-apply').disabled = !stitchPlan.rows.length&&!proposal?.review?.length;
     } catch (error) { $('#stitch-status').textContent = error.name === 'AbortError' ? '缝合请求已停止，可重新生成。' : error instanceof TypeError ? '接口连接失败，请检查地址和浏览器跨域设置。' : error.message; }
     finally { clearTimeout(timer); stitchController = null; $('#stitch-run').disabled = false; }
   };
   $('#stitch-apply').onclick = () => {
     if (!stitchPlan) return;
-    if (stitchPlan.scope!==JSON.stringify(stitchItems().map(t=>t.key)) || stitchPlan.mode !== $('#stitch-mode').value || PresetAIStitch.signature(state.left, state.tray) !== stitchPlan.inputSignature) return toast('勾选、缝合方式或预设已变动，请重新生成方案。', true);
-    if (transact('已应用 AI 缝合方案', () => { state.left = C.clone(stitchPlan.left); state.tray = C.clone(stitchPlan.tray); state.selected = null; clearView('left'); })) { $('#ai-stitch-dialog').close(); toast('AI 缝合已应用，整次操作可以撤销'); }
+    if (stitchPlan.sourceId!==state.right?.id || stitchPlan.workspace!==workspaceMode || stitchPlan.scope!==JSON.stringify(stitchItems().map(t=>t.key)) || stitchPlan.mode !== $('#stitch-mode').value || PresetAIStitch.signature(state.left, workspaceMode==='regex'?state.regexTray:state.tray) !== stitchPlan.inputSignature) return toast('勾选、缝合方式或预设已变动，请重新生成方案。', true);
+    if (transact('已应用 AI 缝合方案', () => { state.left = C.clone(stitchPlan.left);
+      if(workspaceMode==='regex'){
+        const moved=new Set(stitchPlan.rows.map(r=>r.regexKey));
+        state.regexTray=state.regexTray.filter(t=>!moved.has(t.key));
+        state.regexChecked=state.regexChecked.filter(k=>!moved.has(k));
+        if(moved.has(state.regexSelected))state.regexSelected=null;
+        return;
+      }
+      state.tray = C.clone(stitchPlan.tray); state.selected = null; clearView('left'); })) { $('#ai-stitch-dialog').close(); toast('AI 缝合已应用，整次操作可以撤销'); }
   };
   $('#ai-stitch-dialog').addEventListener('close', () => stitchController?.abort());
   $('#ai-stitch-dialog').addEventListener('cancel', () => stitchController?.abort());
+  $('#stitch-instruction').oninput=()=>{stitchPlan=null;$('#stitch-apply').disabled=true;};
   $('#stitch-mode').onchange = () => { stitchController?.abort(); stitchPlan = null; $('#stitch-results').innerHTML = ''; $('#stitch-apply').disabled = true; $('#stitch-status').textContent = '缝合方式已切换，重新生成方案。'; };
   $('#demo').onclick = loadDemo;
   $('#open-recipe').onclick = () => { drawRecipe(); $('#recipe-dialog').showModal(); };
