@@ -1,10 +1,22 @@
 (function (root) {
   'use strict';
   const categories = ['文风', '思维链', '格式', '角色', '剧情', '约束', '系统', '其他'];
+  const providers = {
+    'OpenAI':'https://api.openai.com/v1',
+    'Google Gemini':'https://generativelanguage.googleapis.com/v1beta/openai',
+    'DeepSeek':'https://api.deepseek.com/v1',
+    '通义千问 · 北京':'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    'Mistral':'https://api.mistral.ai/v1',
+    'OpenRouter':'https://openrouter.ai/api/v1'
+  };
   function endpoint(value, resource = 'chat/completions') {
     let url;
     try { url = new URL(value); } catch { throw Error('填写完整接口地址，例如 https://api.example.com/v1。'); }
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw Error('接口地址使用 HTTP 或 HTTPS，不包含账号、参数或锚点。');
+    if(url.pathname==='/'){
+      const known=Object.values(providers).find(base=>new URL(base).origin===url.origin);
+      url.pathname=known?new URL(known).pathname:'/v1';
+    }
     let basePath = url.pathname.replace(/\/+$/, '').replace(/\/(?:chat\/completions|models)$/, '');
     if (url.hostname === 'generativelanguage.googleapis.com' && ['', '/v1beta'].includes(basePath)) basePath = '/v1beta/openai';
     url.pathname = `${basePath}/${resource}`;
@@ -39,14 +51,30 @@
     try { parsed = JSON.parse(content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); } catch { throw Error('模型返回的结果不是有效 JSON，请重新生成。'); }
     return parsed;
   }
-  async function models({ url, key, signal, fetcher = globalThis.fetch }) {
-    const response = await fetcher(endpoint(url, 'models'), { headers: key ? { Authorization: `Bearer ${key}` } : {}, signal });
-    if (!response.ok) throw await apiError(response, '拉取模型失败', key);
-    const data = await response.json();
-    if (!Array.isArray(data.data)) throw Error('接口没有返回模型列表。');
+  async function models({ url, key, signal, fetcher = globalThis.fetch, onResolved }) {
+    let address=endpoint(url,'models');
+    const input=new URL(url);
+    const probe=input.pathname==='/'&&!Object.values(providers).some(base=>new URL(base).origin===input.origin);
+    const options={headers:key?{Authorization:'Bearer '+key}:{},signal};
+    let data;
+    for(let attempt=0;attempt<2;attempt++){
+      const response=await fetcher(address,options);
+      let text;
+      if(response.ok&&typeof response.text==='function')text=await response.text();
+      if(probe&&!attempt&&(response.status===404||response.ok&&(/text\/html/i.test(response.headers?.get('content-type')||'')||/^\s*</.test(text||'')))){
+        address=input.origin+'/models';
+        continue;
+      }
+      if(!response.ok)throw await apiError(response,'拉取模型失败',key);
+      try{data=text===undefined?await response.json():JSON.parse(text);}
+      catch{throw Error('接口没有返回模型列表，请检查接口地址或直接填写模型名称。');}
+      break;
+    }
+    if (!Array.isArray(data?.data)) throw Error('接口没有返回模型列表。');
     const google = new URL(endpoint(url)).hostname === 'generativelanguage.googleapis.com';
     const values = [...new Set(data.data.filter(item => typeof item?.id === 'string' && item.id.trim()).map(item => google ? item.id.replace(/^models\//, '') : item.id))].sort((a, b) => a.localeCompare(b));
     if (!values.length) throw Error('接口返回的模型列表为空。');
+    if(input.pathname==='/')onResolved?.(address.replace(/\/models$/,'/chat/completions'));
     return values;
   }
   function sourceInfo(item){
@@ -71,7 +99,7 @@
       return { key: item.key, semantic: { content: String(item.prompt.content || ''), tags: JSON.stringify(item.prompt.tags || []), category: result.category, groupId: group?.id || null, groupLabel: group?.label || '', newGroup, confidence: result.confidence, reason: result.reason.slice(0, 240) } };
     });
   }
-  const api = { analyze, endpoint, categories, models, chat, request, sourceInfo, groupHint };
+  const api = { providers, analyze, endpoint, categories, models, chat, request, sourceInfo, groupHint };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PresetSemantic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

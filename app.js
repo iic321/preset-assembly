@@ -1736,9 +1736,44 @@
     const options = '<option value="">当前填写的连接</option>' + connections.profiles.map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)} · ${escape(profile.model)}</option>`).join('');
     for (const id of ['connection-select', 'stitch-connection','rf-connection']) { $(`#${id}`).innerHTML = options; $(`#${id}`).value = connections.selected; }
   }
+  const providerSelect=$('#ai-provider'),endpointInput=$('#semantic-endpoint');
+  for(const [name,url] of Object.entries(PresetSemantic.providers))providerSelect.add(new Option(name,url));
+  function syncProvider(){
+    let base='';
+    try{base=PresetSemantic.endpoint(endpointInput.value).replace(/\/chat\/completions$/,'');}catch{}
+    providerSelect.value=Object.values(PresetSemantic.providers).includes(base)?base:'';
+  }
+  providerSelect.onchange=()=>{
+    const url=providerSelect.value,name=url?providerSelect.selectedOptions[0].textContent:'';
+    connections.selected='';
+    fillConnection({url,name});
+    refreshConnections();
+    $('#connection-status').textContent=url?'已填入接口地址，请填写对应的密钥。':'填写支持 OpenAI Chat Completions 的接口地址。';
+  };
+  const originOf=value=>{try{return new URL(value).origin;}catch{return '';}};
+  let lastOrigin='';
+  endpointInput.addEventListener('input',()=>{
+    const origin=originOf(endpointInput.value);
+    if(lastOrigin&&origin!==lastOrigin){
+      $('#semantic-key').value='';
+      $('#semantic-model').value='';
+      $('#connection-name').value='';
+      connections.selected='';
+      refreshConnections();
+      $('#connection-status').textContent='接口域名已更改，请填写新连接的密钥和模型。';
+    }
+    lastOrigin=origin;
+    modelController?.abort();
+    syncProvider();
+    $('#model-select').innerHTML='<option value="">选择已拉取模型</option>';
+  });
+  $('#semantic-key').addEventListener('input',()=>modelController?.abort());
   function fillConnection(profile) {
     $('#connection-name').value = profile?.name || '';
-    $('#semantic-endpoint').value = profile?.url || '';
+    modelController?.abort();
+    endpointInput.value = profile?.url || '';
+    lastOrigin=originOf(endpointInput.value);
+    syncProvider();
     $('#semantic-key').value = profile?.key || '';
     $('#semantic-model').value = profile?.model || '';
     $('#model-select').innerHTML = `<option value="">选择已拉取模型</option>${profile?.model ? `<option value="${escape(profile.model)}" selected>${escape(profile.model)}</option>` : ''}`;
@@ -1780,7 +1815,14 @@
     const timer = setTimeout(() => controller.abort(), 30000);
     $('#models-pull').disabled = true; $('#connection-status').textContent = '正在拉取模型列表';
     try {
-      const models = await PresetSemantic.models({ ...currentConnection(), signal: controller.signal });
+      let resolved;
+      const models = await PresetSemantic.models({ ...currentConnection(), signal: controller.signal, onResolved:url=>{resolved=url;} });
+      if(controller.signal.aborted)return;
+      if(resolved){
+        const address=new URL(resolved);
+        endpointInput.value=address.pathname==='/chat/completions'?resolved:resolved.replace(/\/chat\/completions$/,'');
+        syncProvider();
+      }
       const current = $('#semantic-model').value;
       const values = current && !models.includes(current) ? [current, ...models] : models;
       $('#model-select').innerHTML = '<option value="">选择模型</option>' + values.map(model => `<option value="${escape(model)}">${escape(model)}</option>`).join('');
