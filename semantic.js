@@ -2,6 +2,7 @@
   'use strict';
   const categories = ['文风', '思维链', '格式', '角色', '剧情', '约束', '系统', '其他'];
   const providers = {
+    'GG公益站':'https://gcli.ggchan.dev/v1',
     'OpenAI':'https://api.openai.com/v1',
     'Google Gemini':'https://generativelanguage.googleapis.com/v1beta/openai',
     'DeepSeek':'https://api.deepseek.com/v1',
